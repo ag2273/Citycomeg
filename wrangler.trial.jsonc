@@ -1,0 +1,14 @@
+{
+  // Trial copy for testing before launch, on a separate Cloudflare account. The real site uses wrangler.jsonc.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "citycomeg-trial",
+  "main": "src/trial.ts",
+  "compatibility_date": "2026-12-01",
+  "cache": { "enabled": true },
+  "d1_databases": [{ "binding": "DB", "database_name": "citycomeg-trial", "database_id": "69d32283-a7f7-4445-97ad-17cc267165d7", "migrations_dir": "migrations" }],
+  "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "citycomeg-trial-images" }],
+  "ratelimits": [{ "name": "ORDER_LIMIT", "namespace_id": "270401", "simple": { "limit": 10, "period": 60 } }],
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true }
+}
