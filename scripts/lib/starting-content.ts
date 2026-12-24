@@ -33,10 +33,35 @@ export const CATEGORIES: Record<string, { ar: string; en?: string; pictureOf?: s
   others: { ar: 'منتجات أخرى' },
 };
 
-export const SHOWCASE_MODELS = ['PL-PP24-FTP-W', 'TL-SG3452P', 'DGS-F1210-18PS-E', 'ER7206'];
+/** Logos in public/brand/logos, by Brand name. */
+export const BRAND_LOGOS: Record<string, string> = {
+  APC: '/brand/logos/apc.svg',
+  Aruba: '/brand/logos/aruba.svg',
+  Cisco: '/brand/logos/cisco.svg',
+  'D-Link': '/brand/logos/d-link.svg',
+  Edimax: '/brand/logos/edimax.webp',
+  Grandstream: '/brand/logos/grandstream.webp',
+  Huawei: '/brand/logos/huawei.webp',
+  Kingston: '/brand/logos/kingston.svg',
+  Mercusys: '/brand/logos/mercusys.webp',
+  MikroTik: '/brand/logos/mikrotik.svg',
+  PRORACK: '/brand/logos/prorack.webp',
+  'Premium-Line': '/brand/logos/premium-line.webp',
+  Prolink: '/brand/logos/prolink.webp',
+  QNAP: '/brand/logos/qnap.svg',
+  Ruijie: '/brand/logos/ruijie.svg',
+  'TP-Link': '/brand/logos/tp-link.svg',
+  Tapo: '/brand/logos/tapo.svg',
+  Tenda: '/brand/logos/tenda.webp',
+  UGREEN: '/brand/logos/ugreen.webp',
+  Ubiquiti: '/brand/logos/ubiquiti.svg',
+  WD: '/brand/logos/wd.svg',
+  ZKTeco: '/brand/logos/zkteco.webp',
+};
+
 export const FEATURED_MODELS = ['GRP2602(P)', 'DPH-400G/F5', 'TS-832PX-4G', 'FS6622'];
 
-export const SITE_CONTENT: Omit<SiteContent, 'showcase'> = {
+export const SITE_CONTENT: Omit<SiteContent, 'banner'> = {
   homeTitle: { ar: 'كل أجهزة شبكتك، من الكابل إلى السحابة', en: 'Everything for your network, from cable to cloud' },
   homeText: {
     ar: 'سويتشات وراوترات وكاميرات وسنترالات من D-Link وTP-Link وCisco وغيرها. اجمع طلبك في السلة وأرسله إلينا عبر واتساب',

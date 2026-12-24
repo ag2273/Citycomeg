@@ -67,12 +67,12 @@ export function Confirm({ title, text, action, onConfirm, onClose }: { title: st
   );
 }
 
-export function ImagePicker({ label, onImage, notify, multiple }: { label: string; onImage: (path: string) => void; notify: Notify; multiple?: boolean }) {
+export function ImagePicker({ label, onImage, notify, multiple, maxSide }: { label: string; onImage: (path: string) => void; notify: Notify; multiple?: boolean; maxSide?: number }) {
   const [busy, setBusy] = useState(false);
   const pick = async (input: HTMLInputElement) => {
     setBusy(true);
     try {
-      for (const file of input.files ?? []) onImage(await uploadImage(file));
+      for (const file of input.files ?? []) onImage(await uploadImage(file, maxSide));
     } catch (error) {
       notify(messageOf(error), 'problem');
     }

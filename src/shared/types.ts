@@ -9,6 +9,7 @@ export interface Spec {
 export interface Brand {
   id: number;
   name: string;
+  logo: string | null;
 }
 
 export interface Category {

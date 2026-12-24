@@ -13,7 +13,7 @@ import { dirname, join } from 'node:path';
 import { cleanHtml } from '../src/shared/clean-html.ts';
 import { mapProduct, type SourceProduct } from './lib/map-product.ts';
 import { readSpecs } from './lib/read-specs.ts';
-import { CATEGORIES, FEATURED_MODELS, PAGES, SHOWCASE_MODELS, SITE_CONTENT } from './lib/starting-content.ts';
+import { BRAND_LOGOS, CATEGORIES, FEATURED_MODELS, PAGES, SITE_CONTENT } from './lib/starting-content.ts';
 
 interface PulledProduct extends SourceProduct {
   short_description_html: string | null;
@@ -101,7 +101,7 @@ const byModel = (model: string) => {
   return product;
 };
 
-brands.forEach((name, index) => insert('brands', { id: index + 1, name }));
+brands.forEach((name, index) => insert('brands', { id: index + 1, name, logo: BRAND_LOGOS[name] }));
 categories.forEach((category, position) => {
   const ours = CATEGORIES[category.slug];
   if (!ours) throw new Error(`Add an Arabic name for the category "${category.slug}"`);
@@ -121,7 +121,7 @@ for (const product of products) {
   });
   for (const id of new Set(product.categoryIds)) insert('product_categories', { product_id: product.id, category_id: id });
 }
-insert('site_content', { id: 1, content: { ...SITE_CONTENT, showcase: SHOWCASE_MODELS.map((model) => byModel(model).id) } }, 'INSERT OR IGNORE');
+insert('site_content', { id: 1, content: SITE_CONTENT }, 'INSERT OR IGNORE');
 for (const page of PAGES) {
   insert('pages', { slug: page.slug, title_ar: page.titleAr, title_en: page.titleEn, body_ar: page.bodyAr, body_en: page.bodyEn }, 'INSERT OR IGNORE');
 }

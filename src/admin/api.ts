@@ -6,9 +6,9 @@ import { listOrders, loadOrder, moveOrder, quoteOrder } from '../orders.ts';
 import { cleanHtml } from '../shared/clean-html.ts';
 import type { AdminCatalogue, ProductChange, TextPageInput } from '../shared/admin-types.ts';
 import { westernDigits } from '../shared/format.ts';
-import { MAX_SHOWCASE } from '../shared/limits.ts';
+import { MAX_SLIDE_PRODUCTS, MAX_SLIDES } from '../shared/limits.ts';
 import { isEgyptianMobile } from '../shared/phone.ts';
-import type { SiteContent } from '../shared/site-content.ts';
+import { SLIDE_COLORS, SLIDE_KINDS, type Banner, type SiteContent, type Slide } from '../shared/site-content.ts';
 import { MANAGEMENT, type OrderStatus, type ProductSummary, type Spec } from '../shared/types.ts';
 import { amount, flag, HttpError, integer, list, object, text } from '../validate.ts';
 import { removeUnusedUploads, storeImage } from './images.ts';
@@ -23,7 +23,7 @@ const optional = <T>(value: unknown, read: (value: unknown) => T): T | null => (
 const stockOf = (value: unknown) => optional(value, (given) => integer(given, 'الكمية'));
 const imagePath = (value: unknown) => {
   const path = text(value, 'الصورة', { max: 500, required: true });
-  if (!/^\/(?:media|uploads)\/[^\s"'<>\\]+$/.test(path) || path.includes('..')) throw new HttpError(400, 'الصورة: مسار غير صالح');
+  if (!/^\/(?:media|uploads|brand)\/[^\s"'<>\\]+$/.test(path) || path.includes('..')) throw new HttpError(400, 'الصورة: مسار غير صالح');
   return path;
 };
 
@@ -234,27 +234,36 @@ adminApi.delete('/categories/:id', async (c) => {
   return c.body(null, 204);
 });
 
-async function brandInput(c: ApiContext, ownId?: number): Promise<string> {
-  const name = text((await body(c)).name, 'اسم العلامة', { max: 60, required: true });
+async function brandInput(c: ApiContext, ownId?: number): Promise<{ name: string; logo: string | null }> {
+  const input = await body(c);
+  const name = text(input.name, 'اسم العلامة', { max: 60, required: true });
   const { brands } = await loadCatalogue(c.env.DB);
   if (brands.some((brand) => brand.id !== ownId && brand.name.toLowerCase() === name.toLowerCase())) throw new HttpError(409, 'هذه العلامة موجودة بالفعل');
-  return name;
+  return { name, logo: optional(input.logo, imagePath) };
 }
 
 adminApi.post('/brands', async (c) => {
-  await writeCatalogue(c.env.DB, [c.env.DB.prepare('INSERT INTO brands (name) VALUES (?)').bind(await brandInput(c))]);
+  const { name, logo } = await brandInput(c);
+  await writeCatalogue(c.env.DB, [c.env.DB.prepare('INSERT INTO brands (name, logo) VALUES (?, ?)').bind(name, logo)]);
   return c.body(null, 201);
 });
 
 adminApi.put('/brands/:id', async (c) => {
-  await writeCatalogue(c.env.DB, [c.env.DB.prepare('UPDATE brands SET name = ? WHERE id = ?').bind(await brandInput(c, idOf(c)), idOf(c))]);
+  const id = idOf(c);
+  const { name, logo } = await brandInput(c, id);
+  const current = (await loadCatalogue(c.env.DB)).brands.find((brand) => brand.id === id);
+  if (!current) throw new HttpError(404, 'لم نجد هذه العلامة');
+  await writeCatalogue(c.env.DB, [c.env.DB.prepare('UPDATE brands SET name = ?, logo = ? WHERE id = ?').bind(name, logo, id)]);
+  if (current.logo && current.logo !== logo) await removeUnusedUploads(c.env, [current.logo]);
   return c.body(null, 204);
 });
 
 adminApi.delete('/brands/:id', async (c) => {
   const id = idOf(c);
-  if ((await loadCatalogue(c.env.DB)).products.some(({ brandId }) => brandId === id)) throw new HttpError(409, 'توجد منتجات بهذه العلامة، غيّر علامتها أولًا');
+  const { products, brands } = await loadCatalogue(c.env.DB);
+  if (products.some(({ brandId }) => brandId === id)) throw new HttpError(409, 'توجد منتجات بهذه العلامة، غيّر علامتها أولًا');
   await writeCatalogue(c.env.DB, [c.env.DB.prepare('DELETE FROM brands WHERE id = ?').bind(id)]);
+  await removeUnusedUploads(c.env, brands.flatMap((brand) => (brand.id === id && brand.logo) || []));
   return c.body(null, 204);
 });
 
@@ -270,6 +279,40 @@ adminApi.patch('/orders/:id/prices', async (c) => c.json(await quoteOrder(c.env.
 adminApi.patch('/orders/:id/status', async (c) => c.json(await moveOrder(c.env.DB, idOf(c), (await body(c)).status)));
 
 // Site content
+
+const choice = <T extends string>(value: unknown, choices: readonly T[], label: string): T => {
+  const found = choices.find((known) => known === value);
+  if (!found) throw new HttpError(400, `${label}: قيمة غير معروفة`);
+  return found;
+};
+
+function readBanner(value: unknown): Banner {
+  const input = object(value);
+  const slides = list(input.slides, 'صفحات البانر', MAX_SLIDES, (item): Slide => {
+    const slide = object(item);
+    const both = (key: 'label' | 'title' | 'text' | 'button', label: string, max: number, required = true) => {
+      const given = object(slide[key]);
+      return { ar: text(given.ar, `البانر، ${label} (عربي)`, { max, required }), en: text(given.en, `البانر، ${label} (إنجليزي)`, { max, required }) };
+    };
+    const link = text(slide.link, 'البانر، رابط الزر', { max: 300, required: true });
+    if (!/^(?:https:\/\/|\/(?![\/\\]))[^\s"'<>]*$/.test(link)) throw new HttpError(400, 'البانر، رابط الزر: يجب أن يبدأ بـ / أو https://');
+    return {
+      kind: choice(slide.kind, SLIDE_KINDS, 'نوع صفحة البانر'),
+      color: choice(slide.color, SLIDE_COLORS, 'لون صفحة البانر'),
+      label: both('label', 'الاسم المختصر', 30),
+      title: both('title', 'العنوان', 120),
+      text: both('text', 'النص', 300, false),
+      button: both('button', 'نص الزر', 40),
+      link,
+      image: optional(slide.image, imagePath),
+      mobileImage: optional(slide.mobileImage, imagePath),
+      showBrands: flag(slide.showBrands, 'لوجوهات العلامات'),
+      products: list(slide.products, 'منتجات البانر', MAX_SLIDE_PRODUCTS, (id) => integer(id, 'المنتج', { max: Number.MAX_SAFE_INTEGER })),
+      hidden: flag(slide.hidden, 'الظهور'),
+    };
+  });
+  return { seconds: integer(input.seconds, 'مدة كل صفحة', { min: 3, max: 60 }), slides };
+}
 
 adminApi.put('/content', async (c) => {
   const input = await body(c);
@@ -288,7 +331,7 @@ adminApi.put('/content', async (c) => {
   const content: SiteContent = {
     homeTitle: both('homeTitle', 'عنوان الصفحة الرئيسية', 120),
     homeText: both('homeText', 'نص الصفحة الرئيسية'),
-    showcase: list(input.showcase, 'منتجات الراك', MAX_SHOWCASE, (value) => integer(value, 'المنتج', { max: Number.MAX_SAFE_INTEGER })),
+    banner: readBanner(input.banner),
     priceNotice: both('priceNotice', 'تنبيه الأسعار'),
     whatsapp,
     mobile: line('mobile', 'الهاتف المحمول الإضافي', 30),
@@ -303,7 +346,10 @@ adminApi.put('/content', async (c) => {
     youtube: address('youtube', 'YouTube'),
   };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(content.email)) throw new HttpError(400, 'البريد الإلكتروني غير صحيح');
+  const pictures = ({ slides }: Banner) => slides.flatMap(({ image, mobileImage }) => [image, mobileImage]).filter((path) => path !== null);
+  const before = pictures((await loadCatalogue(c.env.DB)).content.banner);
   await writeCatalogue(c.env.DB, [c.env.DB.prepare('UPDATE site_content SET content = ?').bind(JSON.stringify(content))]);
+  await removeUnusedUploads(c.env, before.filter((path) => !pictures(content.banner).includes(path)));
   return c.body(null, 204);
 });
 

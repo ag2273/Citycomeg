@@ -13,7 +13,6 @@
 .loading { padding: 40px; display: flex; flex-direction: column; gap: 16px; }
 .problem { background: #fdeeee; color: #8f171c; border-radius: 8px; padding: 10px 14px; }
 .hint, .field small { color: var(--muted); font-size: 14px; font-weight: 400; }
-.hidden-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .button-red { background: var(--red); color: #fff; }
 .button-red:hover { background: #a91c21; }
 .admin .button { min-height: 44px; font-size: 15px; }
@@ -186,3 +185,17 @@
   .order-list td:nth-child(5) { grid-column: 3; grid-row: 1; justify-self: end; }
 }
 .was { display: block; font-size: 13px; color: var(--muted); margin-top: 3px; }
+
+.banner-editor { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 28px; align-items: start; }
+.banner-editor h3 { font-size: 17px; }
+.banner-editor .chosen { background: #f0f4ff; }
+.swatch { width: 34px; height: 34px; flex: none; padding: 0; border: 1px solid var(--input-line); border-radius: 8px; }
+.swatches { display: flex; gap: 10px; }
+.swatches .swatch { width: 46px; height: 46px; }
+.swatches [aria-pressed='true'] { outline: 3px solid var(--red); outline-offset: 2px; }
+.swatch-blue { background: var(--blue); }
+.swatch-yellow { background: var(--yellow); }
+.swatch-ink { background: var(--ink); }
+.swatch-white { background: #fff; }
+.brand-list img, .brand-list .no-image { width: 84px; height: 34px; object-fit: contain; flex: none; }
+@media (max-width: 960px) { .banner-editor { grid-template-columns: minmax(0, 1fr); } }

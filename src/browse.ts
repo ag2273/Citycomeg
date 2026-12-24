@@ -1,7 +1,7 @@
 import type { Catalogue } from './catalogue.ts';
 import { readNumber } from './shared/format.ts';
 import { searchProducts } from './shared/search.ts';
-import { MANAGEMENT, type Category, type Management, type ProductSummary } from './shared/types.ts';
+import { MANAGEMENT, type Brand, type Category, type Management, type ProductSummary } from './shared/types.ts';
 
 const PAGE_SIZE = 24;
 export const PORT_RANGES = ['1-10', '11-20', '21-30', '31-'] as const;
@@ -30,7 +30,7 @@ export interface Listing {
   page: number;
   pageCount: number;
   /** Options worth offering in this section, with how many Products each has. */
-  options: { brands: { id: number; name: string; count: number }[]; ports: { range: PortRange; count: number }[]; poe: number; management: { value: Management; count: number }[]; available: number; onSale: number };
+  options: { brands: (Brand & { count: number })[]; ports: { range: PortRange; count: number }[]; poe: number; management: { value: Management; count: number }[]; available: number; onSale: number };
 }
 
 export function readChoices(params: URLSearchParams): Choices {

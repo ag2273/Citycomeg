@@ -80,9 +80,9 @@ describe('browsing', () => {
     expect(await read(`/shop?q=${encodeURIComponent('<script>alert(1)</script>')}`)).not.toContain('<script>alert(1)');
   });
 
-  it('shows the home page with the Showcase, Categories, discounts and Brands', async () => {
+  it('shows the home page with the Banner, Categories, discounts and Brands', async () => {
     const html = await read('/');
-    for (const text of ['عنوان الموقع', 'class="rack"', 'سويتشات', 'عروض وخصومات حالية', 'TL-SG3452P', '/shop?brand=2']) expect(html).toContain(text);
+    for (const text of ['عنوان الموقع', 'أعلى الخصومات الآن', 'أحدث ما وصل إلى المتجر', 'سويتشات', 'عروض وخصومات حالية', 'TL-SG3452P', '/shop?brand=2']) expect(html).toContain(text);
   });
 
   it('switches language on the same page', async () => {

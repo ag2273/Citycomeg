@@ -1,16 +1,14 @@
 import { server } from './api.ts';
 
-const MAX_SIDE = 1000;
-
 /** Shrinks a photo in the browser, so a phone picture of several megabytes becomes about 100 KB before it is sent. */
-export async function uploadImage(file: File): Promise<string> {
+export async function uploadImage(file: File, maxSide = 1000): Promise<string> {
   let picture: ImageBitmap;
   try {
     picture = await createImageBitmap(file);
   } catch {
     throw new Error('تعذر فتح الملف. اختر صورة JPG أو PNG أو WebP');
   }
-  const scale = Math.min(1, MAX_SIDE / Math.max(picture.width, picture.height));
+  const scale = Math.min(1, maxSide / Math.max(picture.width, picture.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(picture.width * scale);
   canvas.height = Math.round(picture.height * scale);

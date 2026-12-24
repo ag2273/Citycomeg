@@ -158,6 +158,21 @@ describe('images', () => {
     expect(await Promise.all([abandoned, used, recent].map(async (path) => (await visit(path)).status))).toEqual([404, 200, 200]);
   });
 
+  it('keeps the pictures of the Banner and the Logos of Brands, and drops replaced ones', async () => {
+    const [logo, picture] = [await upload(), await upload()];
+    await asAdmin('PUT', '/brands/1', { name: 'D-Link', logo });
+    const { content } = await catalogue();
+    const save = (image: string) => asAdmin('PUT', '/content', { ...content, banner: { seconds: 7, slides: [{ ...content.banner.slides[0]!, image }] } });
+    await save(picture);
+    await env.DB.prepare("UPDATE uploads SET created_at = '2020-01-01'").run();
+    const next = await upload();
+    const statuses = () => Promise.all([logo, picture].map(async (path) => (await visit(path)).status));
+    expect(await statuses()).toEqual([200, 200]);
+    await save(next);
+    await asAdmin('PUT', '/brands/1', { name: 'D-Link', logo: null });
+    expect(await statuses()).toEqual([404, 404]);
+  });
+
   it('refuses files that are not images, and images that are too large', async () => {
     expect((await asAdmin('POST', '/images', new Blob(['<svg onload=alert(1)>']), { headers: { 'Content-Type': 'image/webp' } })).status).toBe(415);
     const large = new Blob([bytes, new Uint8Array(1_500_000)]);
@@ -195,12 +210,13 @@ describe('Categories and Brands', () => {
   });
 
   it('manages Brands', async () => {
-    expect((await asAdmin('POST', '/brands', { name: 'Ubiquiti' })).status).toBe(201);
-    expect((await asAdmin('POST', '/brands', { name: 'd-link' })).status).toBe(409);
-    expect((await asAdmin('PUT', '/brands/1', { name: 'D-LINK' })).status).toBe(204);
+    expect((await asAdmin('POST', '/brands', { name: 'Ubiquiti', logo: null })).status).toBe(201);
+    expect((await asAdmin('POST', '/brands', { name: 'd-link', logo: null })).status).toBe(409);
+    expect((await asAdmin('PUT', '/brands/1', { name: 'D-LINK', logo: '/brand/logos/d-link.svg' })).status).toBe(204);
     expect((await asAdmin('DELETE', '/brands/1')).status).toBe(409);
     expect((await asAdmin('DELETE', '/brands/3')).status).toBe(204);
     expect((await catalogue()).brands.map(({ name }) => name).sort()).toEqual(['D-LINK', 'TP-Link', 'Ubiquiti']);
+    expect(await read('/')).toContain('src="/brand/logos/d-link.svg" alt="D-LINK"');
   });
 });
 
@@ -218,6 +234,26 @@ describe('site content', () => {
     const { content } = await catalogue();
     expect((await asAdmin('PUT', '/content', { ...content, whatsapp: '0223494014' })).status).toBe(400);
     expect((await asAdmin('PUT', '/content', { ...content, facebook: 'javascript:alert(1)' })).status).toBe(400);
+  });
+
+  it('publishes the Banner as the Admin arranged it', async () => {
+    const { content } = await catalogue();
+    const [picture, offers, newest] = content.banner.slides;
+    const banner = { seconds: 10, slides: [{ ...newest!, products: [3, 1], title: { ar: 'اخترنا لك', en: 'Our picks' } }, { ...picture!, link: '/product-category/racks' }, { ...offers!, hidden: true }] };
+    expect((await asAdmin('PUT', '/content', { ...content, banner })).status).toBe(204);
+    const html = await read('/');
+    const shown = html.slice(html.indexOf('data-banner="10"'), html.indexOf('data-dots'));
+    expect(shown).toContain('<h1>اخترنا لك</h1>');
+    expect(shown.indexOf('/product/er7206')).toBeLessThan(shown.indexOf('/product/dgs-f1024'));
+    expect(shown).not.toContain('/product/tl-sg3452p');
+    expect(shown).not.toContain(offers!.title.ar);
+    expect(await read('/en')).toContain('href="/en/product-category/racks"');
+  });
+
+  it('refuses a Banner with an unsafe link or a picture from elsewhere', async () => {
+    const { content } = await catalogue();
+    const withSlide = (edit: object) => asAdmin('PUT', '/content', { ...content, banner: { seconds: 7, slides: [{ ...content.banner.slides[0]!, ...edit }] } });
+    for (const edit of [{ link: 'javascript:alert(1)' }, { link: '//evil.example' }, { image: 'https://evil.example/x.png' }, { color: 'pink' }]) expect((await withSlide(edit)).status).toBe(400);
   });
 
   it('edits a text page in both languages', async () => {

@@ -38,13 +38,21 @@ _Avoid_: Unlimited stock
 Not shown anywhere on the storefront, but kept in the admin. Applies to Products and Categories.
 _Avoid_: Deleted, draft, disabled
 
-**Showcase**:
-The hand-picked Products shown in the rack illustration at the top of the home page. Arabic: المنتجات في الراك.
-_Avoid_: Slider, banner
+**Logo**:
+The picture that stands for a Brand. A Brand without one is shown by its name. Arabic: لوجو العلامة.
+_Avoid_: Brand image, icon
+
+**Banner**:
+The large area at the top of the home page. It turns through its Slides. Arabic: البانر الرئيسي.
+_Avoid_: Hero, carousel, slider
+
+**Slide**:
+One page of the Banner: a picture with text, the biggest discounts, or the newest Products. An Admin orders, hides and edits them. Arabic: صفحة البانر.
+_Avoid_: Page, which is a text page such as About us
 
 **Featured**:
 A Product an Admin marked to appear in its own row on the home page. Arabic: مميز في الرئيسية.
-_Avoid_: Showcase, which is the rack illustration
+_Avoid_: Banner Products, which appear in a Slide
 
 ### Ordering
 

@@ -1,12 +1,12 @@
 import { brandName, browse, PORT_RANGES, relatedProducts, SORTS, visibleCategories, writeChoices, type Choices } from '../browse.ts';
 import assets from '../generated/assets.json';
 import { cleanHtml, htmlToText } from '../shared/clean-html.ts';
-import { money } from '../shared/format.ts';
 import { href, MANAGEMENT_NAMES, texts } from '../shared/i18n.ts';
 import { whatsAppLink } from '../shared/phone.ts';
 import { specLabel } from '../shared/spec-labels.ts';
 import { isLowStock, type Category, type Product, type ProductSummary } from '../shared/types.ts';
 import { DiscountBadge, Icon, ModelTag, Price, ProductCard } from '../shared/ui.tsx';
+import { Banner, offersIn } from './banner.tsx';
 import { Layout, SectionHead, type PageContext } from './layout.tsx';
 
 const categoryName = (category: Category, lang: PageContext['lang']) => (lang === 'ar' ? category.nameAr : category.nameEn);
@@ -32,45 +32,12 @@ export function HomePage(page: PageContext) {
   const { lang, catalogue } = page;
   const { content, visible } = catalogue;
   const t = texts(lang);
-  const showcase = content.showcase.flatMap((id) => visible.find((product) => product.id === id) ?? []);
-  const saving = (product: ProductSummary) => 1 - product.price! / product.listPrice!;
-  const offers = visible
-    .filter((product) => product.price !== null && product.listPrice !== null && product.stock !== 0)
-    .sort((a, b) => saving(b) - saving(a))
-    .slice(0, 8);
+  const offers = offersIn(catalogue).slice(0, 8);
   const featured = visible.filter((product) => product.featured).slice(0, 8);
   const brands = browse(catalogue, NO_CHOICES).options.brands;
   return (
     <Layout {...page} title={`${t.brandName} | ${content.homeTitle[lang]}`} description={content.homeText[lang]}>
-      <section class="hero">
-        <div class="wrap">
-          <div class="hero-text">
-            <h1>{content.homeTitle[lang]}</h1>
-            <p>{content.homeText[lang]}</p>
-            <div class="actions">
-              <a class="button button-yellow" href={href(lang, '/shop')}>{t.browse}</a>
-              <a class="button button-outline" href={whatsAppLink(content.whatsapp)}><Icon name="whatsapp" /><span>{t.askWhatsApp}</span></a>
-            </div>
-          </div>
-          {showcase.length > 0 && (
-            <div class="rack" dir="ltr">
-              <div class="rail" aria-hidden="true" />
-              <div class="rack-units">
-                {showcase.map((product) => (
-                  <a href={href(lang, `/product/${product.slug}`)}>
-                    {product.image && <img src={product.image} alt="" />}
-                    <span class="rack-label">
-                      <ModelTag size="small">{product.model}</ModelTag>
-                      <span dir={lang === 'ar' ? 'rtl' : 'ltr'}>{product.price === null ? t.priceOnRequest : `${money(product.price)} ${t.currency}`}</span>
-                    </span>
-                  </a>
-                ))}
-              </div>
-              <div class="rail" aria-hidden="true" />
-            </div>
-          )}
-        </div>
-      </section>
+      <Banner lang={lang} catalogue={catalogue} />
       <section class="wrap section">
         <SectionHead title={t.categories} link={{ text: t.allCategories, href: href(lang, '/categories') }} />
         <CategoryTiles page={page} limit={8} />
@@ -95,7 +62,7 @@ export function HomePage(page: PageContext) {
       )}
       <section class="wrap section">
         <SectionHead title={t.brands} />
-        <div class="brands">{brands.map((brand) => <a dir="ltr" href={href(lang, `/shop?brand=${brand.id}`)}>{brand.name}</a>)}</div>
+        <div class="brands">{brands.map((brand) => <a dir="ltr" href={href(lang, `/shop?brand=${brand.id}`)}>{brand.logo ? <img src={brand.logo} alt={brand.name} loading="lazy" /> : brand.name}</a>)}</div>
       </section>
     </Layout>
   );

@@ -1,9 +1,12 @@
+import { startBanner } from './banner.ts';
 import { addToCart, showCount } from './cart-store.ts';
 
 showCount();
 // Another tab may change the Cart, and the back button may restore an old page.
 addEventListener('storage', () => showCount());
 addEventListener('pageshow', () => showCount());
+
+document.querySelectorAll<HTMLElement>('[data-banner]').forEach(startBanner);
 
 let toastTimer = 0;
 function showToast(added: boolean): void {

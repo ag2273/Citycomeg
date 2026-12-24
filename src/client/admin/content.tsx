@@ -1,12 +1,10 @@
 import { useState } from 'preact/hooks';
 import type { TextPageInput } from '../../shared/admin-types.ts';
-import { MAX_SHOWCASE } from '../../shared/limits.ts';
-import { searchProducts } from '../../shared/search.ts';
 import type { SiteContent } from '../../shared/site-content.ts';
-import { Icon, ModelTag } from '../../shared/ui.tsx';
 import { server } from './api.ts';
+import { BannerEditor } from './banner.tsx';
 import type { ViewProps } from './main.tsx';
-import { Button, Dialog, Field, messageOf, moved, PageHead, RichText } from './parts.tsx';
+import { Button, Dialog, Field, messageOf, PageHead, RichText } from './parts.tsx';
 import { unsaved } from './unsaved.ts';
 
 const PAGES = [['about-us', 'من نحن'], ['faq', 'الأسئلة الشائعة'], ['contact-us', 'تواصل معنا'], ['privacy-policy', 'سياسة الخصوصية']] as const;
@@ -16,7 +14,6 @@ type Key<T> = { [K in keyof SiteContent]: SiteContent[K] extends T ? K : never }
 export function ContentView({ catalogue, reload, notify }: ViewProps) {
   const [draft, setDraft] = useState(catalogue.content);
   const [saving, setSaving] = useState(false);
-  const [query, setQuery] = useState('');
   const [page, setPage] = useState<{ slug: string; content: TextPageInput }>();
 
   const set = (change: Partial<SiteContent>) => { unsaved.any = true; setDraft((current) => ({ ...current, ...change })); };
@@ -27,10 +24,6 @@ export function ContentView({ catalogue, reload, notify }: ViewProps) {
       <Field label={`${label} (بالإنجليزية)`} rows={rows} dir="ltr" value={draft[key].en} onInput={(en) => set({ [key]: { ...draft[key], en } })} />
     </>
   );
-  const move = (from: number, to: number) => {
-    set({ showcase: moved(draft.showcase, from, to) });
-  };
-  const suggestions = query.trim() ? searchProducts(catalogue.products.filter(({ id, hidden }) => !hidden && !draft.showcase.includes(id)), query).slice(0, 6) : [];
 
   const save = async () => {
     setSaving(true);
@@ -48,35 +41,13 @@ export function ContentView({ catalogue, reload, notify }: ViewProps) {
   return (
     <>
       <PageHead title="واجهة الموقع"><Button look="blue" icon="check" disabled={saving} onClick={save}>{saving ? 'جارٍ الحفظ' : 'حفظ ونشر'}</Button></PageHead>
+      <BannerEditor banner={draft.banner} products={catalogue.products} notify={notify} onChange={(banner) => set({ banner })} />
       <div class="columns">
         <div class="stack">
           <section class="panel stack">
-            <h2>مقدمة الصفحة الرئيسية</h2>
+            <h2>الموقع في نتائج البحث</h2>
             {both('homeTitle', 'العنوان')}
-            {both('homeText', 'النص تحت العنوان', 3)}
-            <div class="field"><span>المنتجات في الراك</span></div>
-            <ul class="sortable">
-              {draft.showcase.map((id, index) => {
-                const product = catalogue.products.find((candidate) => candidate.id === id);
-                return (
-                  <li key={id}>
-                    <span class="arrows">
-                      <button type="button" aria-label={`رفع ${product?.model}`} disabled={index === 0} onClick={() => move(index, index - 1)}><Icon name="up" size={18} /></button>
-                      <button type="button" aria-label={`خفض ${product?.model}`} disabled={index === draft.showcase.length - 1} onClick={() => move(index, index + 1)}><Icon name="down" size={18} /></button>
-                    </span>
-                    {product?.image ? <img src={product.image} alt="" /> : <span class="no-image"><Icon name="image" /></span>}
-                    <span class="name">{product ? <ModelTag size="small">{product.model}</ModelTag> : 'منتج محذوف'}</span>
-                    <button type="button" class="icon-button" aria-label={`إزالة ${product?.model}`} onClick={() => set({ showcase: draft.showcase.filter((other) => other !== id) })}><Icon name="close" size={18} /></button>
-                  </li>
-                );
-              })}
-            </ul>
-            {draft.showcase.length < MAX_SHOWCASE && (
-              <div class="suggest">
-                <Field label="إضافة منتج إلى الراك" placeholder="رقم الطراز" value={query} onInput={setQuery} />
-                {suggestions.map((product) => <button type="button" onClick={() => { set({ showcase: [...draft.showcase, product.id] }); setQuery(''); }}><ModelTag size="small">{product.model}</ModelTag><span dir="ltr">{product.nameEn}</span></button>)}
-              </div>
-            )}
+            {both('homeText', 'الوصف', 3)}
           </section>
           <section class="panel stack"><h2>تنبيه الأسعار</h2>{both('priceNotice', 'النص', 2)}</section>
         </div>

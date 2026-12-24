@@ -4,7 +4,7 @@ import { generateSignedCookie } from 'hono/cookie';
 export const ORIGIN = 'https://shop.example';
 
 const CONTENT = {
-  homeTitle: { ar: 'عنوان الموقع', en: 'Site title' }, homeText: { ar: 'نص', en: 'Text' }, showcase: [1], priceNotice: { ar: 'تنبيه', en: 'Notice' },
+  homeTitle: { ar: 'عنوان الموقع', en: 'Site title' }, homeText: { ar: 'نص', en: 'Text' }, priceNotice: { ar: 'تنبيه', en: 'Notice' },
   whatsapp: '01224077567', mobile: '01125024555', landline: '02 23494014', email: 'sales@example.com', hours: { ar: 'مواعيد', en: 'Hours' },
   office: { ar: 'المكتب', en: 'Office' }, showroom: { ar: 'المعرض', en: 'Showroom' }, facebook: '', instagram: '', linkedin: '', youtube: '',
 };

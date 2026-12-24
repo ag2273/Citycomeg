@@ -1,6 +1,6 @@
 import type { Brand, Category, Management, Product, ProductSummary, Spec } from './shared/types.ts';
 import { forgetPages } from './page-cache.ts';
-import type { SiteContent } from './shared/site-content.ts';
+import { STARTING_BANNER, type SiteContent } from './shared/site-content.ts';
 
 /**
  * Everything lists and pages need, held in Worker memory (ADR 0001).
@@ -28,7 +28,7 @@ export async function loadCatalogue(db: D1Database): Promise<Catalogue> {
       hidden, featured, created_at, images ->> '$[0]' AS image FROM products ORDER BY created_at DESC, id DESC`),
     db.prepare('SELECT product_id, category_id FROM product_categories'),
     db.prepare('SELECT id, slug, name_ar, name_en, image, hidden FROM categories ORDER BY position, id'),
-    db.prepare('SELECT id, name FROM brands ORDER BY name'),
+    db.prepare('SELECT id, name, logo FROM brands ORDER BY name'),
     db.prepare('SELECT content FROM site_content'),
   ]);
 
@@ -44,7 +44,7 @@ export async function loadCatalogue(db: D1Database): Promise<Catalogue> {
       id: row.id, slug: row.slug, nameAr: row.name_ar, nameEn: row.name_en, image: row.image, hidden: row.hidden === 1,
     })),
     brands: brands!.results as Brand[],
-    content: JSON.parse((content!.results[0] as { content: string }).content),
+    content: { banner: STARTING_BANNER, ...JSON.parse((content!.results[0] as { content: string }).content) },
   };
   held = loaded;
   return loaded;

@@ -32,7 +32,10 @@ export async function storeImage(env: Env, request: Request): Promise<string> {
 }
 
 const SHOWN = `SELECT image.value FROM products, json_each(products.images) AS image
-  UNION SELECT image FROM categories WHERE image IS NOT NULL`;
+  UNION SELECT image FROM categories WHERE image IS NOT NULL
+  UNION SELECT logo FROM brands WHERE logo IS NOT NULL
+  UNION SELECT picture.value FROM site_content, json_each(site_content.content, '$.banner.slides') AS slide, json_each(json_array(slide.value ->> 'image', slide.value ->> 'mobileImage')) AS picture
+    WHERE picture.value IS NOT NULL`;
 
 /** An image is stored as soon as it is picked. When nothing shows it a day later, the editor was closed without saving. */
 async function removeAbandonedUploads(env: Env): Promise<void> {
@@ -41,7 +44,7 @@ async function removeAbandonedUploads(env: Env): Promise<void> {
   await remove(env, results);
 }
 
-/** Frees the space of those uploaded images that no Product or Category shows any more. */
+/** Frees the space of those uploaded images that nothing on the site shows any more. */
 export async function removeUnusedUploads(env: Env, paths: string[]): Promise<void> {
   if (!paths.some((path) => path.startsWith('/uploads/'))) return;
   const { results } = await env.DB.prepare(`SELECT path FROM uploads WHERE path IN (SELECT value FROM json_each(?)) AND path NOT IN (${SHOWN})`)

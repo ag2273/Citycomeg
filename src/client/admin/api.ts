@@ -1,6 +1,6 @@
 import type { AdminCatalogue, ProductChange, ProductInput, TextPageInput } from '../../shared/admin-types.ts';
 import type { SiteContent } from '../../shared/site-content.ts';
-import type { Category, Order, OrderStatus, OrderSummary, Product } from '../../shared/types.ts';
+import type { Brand, Category, Order, OrderStatus, OrderSummary, Product } from '../../shared/types.ts';
 
 /** Every message is Arabic and can be shown as it is. */
 export class ApiError extends Error {}
@@ -22,6 +22,8 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 
 export type CategoryInput = Pick<Category, 'nameAr' | 'nameEn' | 'image' | 'hidden'>;
 
+export type BrandInput = Pick<Brand, 'name' | 'logo'>;
+
 export const server = {
   catalogue: () => call<AdminCatalogue>('GET', '/catalogue'),
   changeProducts: (changes: ProductChange[]) => call<void>('PATCH', '/products', { changes }),
@@ -32,7 +34,7 @@ export const server = {
   saveCategory: (id: number | null, category: CategoryInput) => call<void>(id === null ? 'POST' : 'PUT', id === null ? '/categories' : `/categories/${id}`, category),
   orderCategories: (ids: number[]) => call<void>('PUT', '/categories/order', { ids }),
   deleteCategory: (id: number) => call<void>('DELETE', `/categories/${id}`),
-  saveBrand: (id: number | null, name: string) => call<void>(id === null ? 'POST' : 'PUT', id === null ? '/brands' : `/brands/${id}`, { name }),
+  saveBrand: (id: number | null, brand: BrandInput) => call<void>(id === null ? 'POST' : 'PUT', id === null ? '/brands' : `/brands/${id}`, brand),
   deleteBrand: (id: number) => call<void>('DELETE', `/brands/${id}`),
   orders: (status: OrderStatus | '', page: number) => call<{ orders: OrderSummary[]; counts: Partial<Record<OrderStatus, number>> }>('GET', `/orders?status=${status}&page=${page}`),
   order: (id: number) => call<Order>('GET', `/orders/${id}`),

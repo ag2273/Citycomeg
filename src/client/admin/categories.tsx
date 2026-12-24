@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { texts } from '../../shared/i18n.ts';
 import type { Brand, Category } from '../../shared/types.ts';
 import { Icon } from '../../shared/ui.tsx';
-import { server, type CategoryInput } from './api.ts';
+import { server, type BrandInput, type CategoryInput } from './api.ts';
 import type { ViewProps } from './main.tsx';
 import { Button, Dialog, Field, ImagePicker, messageOf, moved, PageHead, Switch } from './parts.tsx';
 
@@ -56,14 +56,14 @@ export function CategoriesView({ catalogue, reload, notify }: ViewProps) {
         <section class="panel">
           <div class="page-head"><h2>العلامات التجارية</h2><Button icon="plus" onClick={() => setBrand('new')}>علامة جديدة</Button></div>
           <ul class="brand-list">
-            {brands.map((item) => <li><button type="button" class="link name" onClick={() => setBrand(item)}><bdi>{item.name}</bdi></button><small>{count(products.filter(({ brandId }) => brandId === item.id).length)}</small></li>)}
+            {brands.map((item) => <li>{item.logo ? <img src={item.logo} alt="" loading="lazy" /> : <span class="no-image"><Icon name="image" /></span>}<button type="button" class="link name" onClick={() => setBrand(item)}><bdi>{item.name}</bdi></button><small>{count(products.filter(({ brandId }) => brandId === item.id).length)}</small></li>)}
           </ul>
         </section>
       </div>
       {editing && <CategoryDialog category={editing === 'new' ? null : editing} notify={notify} onClose={() => setEditing(undefined)}
         onSave={(id, input) => run(server.saveCategory(id, input), 'حُفظ القسم')} onDelete={(id) => run(server.deleteCategory(id), 'حُذف القسم')} />}
-      {brand && <BrandDialog brand={brand === 'new' ? null : brand} onClose={() => setBrand(undefined)}
-        onSave={(id, name) => run(server.saveBrand(id, name), 'حُفظت العلامة')} onDelete={(id) => run(server.deleteBrand(id), 'حُذفت العلامة')} />}
+      {brand && <BrandDialog brand={brand === 'new' ? null : brand} notify={notify} onClose={() => setBrand(undefined)}
+        onSave={(id, input) => run(server.saveBrand(id, input), 'حُفظت العلامة')} onDelete={(id) => run(server.deleteBrand(id), 'حُذفت العلامة')} />}
     </>
   );
 }
@@ -89,12 +89,18 @@ function CategoryDialog({ category, notify, onClose, onSave, onDelete }: {
   );
 }
 
-function BrandDialog({ brand, onClose, onSave, onDelete }: { brand: Brand | null; onClose: () => void; onSave: (id: number | null, name: string) => Promise<boolean>; onDelete: (id: number) => Promise<boolean> }) {
-  const [name, setName] = useState(brand?.name ?? '');
+function BrandDialog({ brand, notify, onClose, onSave, onDelete }: { brand: Brand | null; notify: ViewProps['notify']; onClose: () => void; onSave: (id: number | null, input: BrandInput) => Promise<boolean>; onDelete: (id: number) => Promise<boolean> }) {
+  const [draft, setDraft] = useState<BrandInput>({ name: brand?.name ?? '', logo: brand?.logo ?? null });
+  const set = (change: Partial<BrandInput>) => setDraft((current) => ({ ...current, ...change }));
   return (
     <Dialog title={brand ? 'تعديل العلامة' : 'علامة جديدة'} onClose={onClose}>
-      <form class="stack" onSubmit={(event) => { event.preventDefault(); void closeWhen(onClose, onSave(brand?.id ?? null, name)); }}>
-        <Field label="اسم العلامة" dir="ltr" value={name} onInput={setName} />
+      <form class="stack" onSubmit={(event) => { event.preventDefault(); void closeWhen(onClose, onSave(brand?.id ?? null, draft)); }}>
+        <Field label="اسم العلامة" dir="ltr" value={draft.name} onInput={(name) => set({ name })} />
+        <div class="images">
+          {draft.logo && <div><img src={draft.logo} alt="لوجو العلامة" /><button type="button" class="icon-button" aria-label="إزالة اللوجو" onClick={() => set({ logo: null })}><Icon name="close" size={18} /></button></div>}
+          <ImagePicker label={draft.logo ? 'تغيير اللوجو' : 'رفع اللوجو'} notify={notify} onImage={(logo) => set({ logo })} />
+        </div>
+        <p class="hint">يظهر اللوجو في بانر الصفحة الرئيسية وفي قسم العلامات. الأفضل صورة PNG بخلفية شفافة أو بيضاء.</p>
         <div class="actions"><Button look="blue" type="submit">حفظ</Button>{brand && <Button icon="trash" onClick={() => closeWhen(onClose, onDelete(brand.id))}>حذف العلامة</Button>}</div>
       </form>
     </Dialog>
