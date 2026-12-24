@@ -56005,8 +56005,6 @@ INSERT OR IGNORE INTO pages (slug, title_ar, title_en, body_ar, body_en) VALUES 
 <p>لا نبيع بياناتك. يطّلع عليها فريق سيتي كوم المسؤول عن الطلبات، وتمر عبر خدمتين نعتمد عليهما:</p>
 <ul><li><strong>واتساب:</strong> يُرسل طلبك من حسابك على واتساب، وتسري على الرسالة سياسة خصوصية واتساب.</li><li><strong>Cloudflare:</strong> تستضيف الموقع وبياناته على خوادم قد تكون خارج مصر، وتعالج بيانات تقنية مثل عنوان IP ونوع المتصفح لتشغيل الموقع وحمايته.</li></ul>
 <p>وقد نفصح عن بيانات إذا ألزمنا القانون بذلك.</p>
-<h3>دخول مديري الموقع</h3>
-<p>يدخل مديرو الموقع إلى لوحة الإدارة بحساب Google. نستخدم عنوان البريد الإلكتروني فقط للتأكد من أن الحساب مسموح له بالدخول، ونحفظه في ملف تعريف ارتباط ينتهي بعد 14 يومًا. ولا نطلب الوصول إلى الرسائل أو الملفات أو أي بيانات أخرى في حساب Google.</p>
 <h3>مدة الاحتفاظ بالبيانات</h3>
 <p>نحتفظ بنسخة الطلب ما دمنا نحتاج إليها لتنفيذه وخدمة ما بعد البيع والضمان، أو للمدة التي يلزمنا بها القانون.</p>
 <h3>حقوقك</h3>
@@ -56025,8 +56023,6 @@ INSERT OR IGNORE INTO pages (slug, title_ar, title_en, body_ar, body_en) VALUES 
 <p>We do not sell your information. The City Com team that handles orders sees it, and it passes through two services we rely on:</p>
 <ul><li><strong>WhatsApp:</strong> your order is sent from your own WhatsApp account, and WhatsApp''s privacy policy applies to the message.</li><li><strong>Cloudflare:</strong> hosts the website and its data on servers that may be outside Egypt, and processes technical data such as IP address and browser type to run and protect the site.</li></ul>
 <p>We may also disclose information if the law requires it.</p>
-<h3>Sign-in for site managers</h3>
-<p>Site managers sign in to the admin area with a Google account. We use only the email address, to check that the account is allowed in, and keep it in a cookie that expires after 14 days. We do not ask for access to emails, files or anything else in the Google account.</p>
 <h3>How long we keep information</h3>
 <p>We keep the copy of your order for as long as we need it to fulfil the order and provide after-sales and warranty service, or for as long as the law requires.</p>
 <h3>Your rights</h3>
