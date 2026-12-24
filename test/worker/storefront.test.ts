@@ -1,3 +1,4 @@
+import { SELF } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import { asAdmin, models, ORIGIN, read, visit } from './support.ts';
 
@@ -117,6 +118,12 @@ describe('addresses', () => {
     expect(xml).toContain(`<loc>${ORIGIN}/en/product-category/switches</loc>`);
     expect(xml).not.toContain('secret-1');
     expect(await read('/robots.txt')).toContain(`Sitemap: ${ORIGIN}/sitemap.xml`);
+  });
+
+  it('keeps a trial copy out of search engines, and only the trial copy', async () => {
+    const trial = await SELF.fetch('https://citycomeg.someone.workers.dev/');
+    expect(trial.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
+    expect((await visit('/')).headers.get('X-Robots-Tag')).toBeNull();
   });
 
   it('gives each page one canonical address and its other language', async () => {

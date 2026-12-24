@@ -26,6 +26,12 @@ app.use(
   }),
 );
 
+/** Trial copies on workers.dev stay out of search engines, so they never compete with the real shop. */
+app.use(async (c, next) => {
+  await next();
+  if (new URL(c.req.url).hostname.endsWith('.workers.dev')) c.header('X-Robots-Tag', 'noindex, nofollow');
+});
+
 /** Old addresses ended with a slash; there is one address per page now. */
 app.use(async (c, next) => {
   const url = new URL(c.req.url);
