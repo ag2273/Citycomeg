@@ -122,6 +122,7 @@ export function Layout({ lang, catalogue, origin, path, title, description, imag
                 <a href={href(lang, '/about-us')}>{t.about}</a>
                 <a href={href(lang, '/faq')}>{t.faq}</a>
                 <a href={href(lang, '/contact-us')}>{t.contactPage}</a>
+                <a href={href(lang, '/privacy-policy')}>{t.privacy}</a>
               </nav>
               <span class="social">
                 {(['facebook', 'instagram', 'linkedin', 'youtube'] as const).filter((name) => content[name]).map((name) => (

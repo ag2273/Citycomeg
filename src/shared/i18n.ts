@@ -88,6 +88,7 @@ const ar = {
   email: 'البريد الإلكتروني',
   about: 'من نحن',
   faq: 'الأسئلة الشائعة',
+  privacy: 'سياسة الخصوصية',
   contactPage: 'تواصل معنا',
   // Cart
   cartTitle: 'سلة الطلب',
@@ -210,6 +211,7 @@ const en: typeof ar = {
   email: 'Email',
   about: 'About us',
   faq: 'FAQ',
+  privacy: 'Privacy policy',
   contactPage: 'Contact us',
   cartTitle: 'Your cart',
   cartEmpty: 'Your cart is empty',

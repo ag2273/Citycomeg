@@ -55992,4 +55992,45 @@ INSERT OR IGNORE INTO pages (slug, title_ar, title_en, body_ar, body_en) VALUES 
 <h3>What does “Price on request” mean?</h3><p>Add the product to your cart as usual, and we will send you its price on WhatsApp.</p>
 <h3>I am not sure which model I need. What should I do?</h3><p>Message us on WhatsApp with the number of devices and cameras you have, and we will recommend a model.</p>');
 INSERT OR IGNORE INTO pages (slug, title_ar, title_en, body_ar, body_en) VALUES ('contact-us', 'تواصل معنا', 'Contact us', '<p>راسلنا عبر واتساب أو اتصل بنا في مواعيد العمل، أو زرنا في المكتب أو المعرض.</p>', '<p>Message us on WhatsApp, call during working hours, or visit our office or showroom.</p>');
+INSERT OR IGNORE INTO pages (slug, title_ar, title_en, body_ar, body_en) VALUES ('privacy-policy', 'سياسة الخصوصية', 'Privacy policy', '<p>توضح هذه الصفحة البيانات التي نجمعها حين تستخدم موقع سيتي كوم، ولماذا نحتاج إليها، ومن يطّلع عليها. آخر تحديث: 24 ديسمبر 2026.</p>
+<h3>البيانات التي نحفظها حين ترسل طلبًا</h3>
+<p>عند الضغط على زر إرسال الطلب، نحفظ في نظامنا نسخة منه تشمل:</p>
+<ul><li>الاسم أو اسم الشركة</li><li>رقم الهاتف</li><li>ملاحظاتك إن كتبتها</li><li>المنتجات والكميات والأسعار ووقت الطلب</li></ul>
+<p>نستخدم هذه البيانات للرد عليك وتأكيد السعر والتوفر وتجهيز الطلب ومتابعته بعد البيع. ولا نستخدمها في الإعلانات.</p>
+<h3>الدفع</h3>
+<p>لا يوجد دفع عبر الموقع، ولا نطلب فيه بيانات بطاقتك البنكية. لا ترسلها إلينا في ملاحظات الطلب.</p>
+<h3>ما يُحفظ على جهازك</h3>
+<p>يحفظ متصفحك محتويات السلة، والاسم ورقم الهاتف بعد إرسال طلب، حتى لا تكتبهما مرة أخرى. تبقى هذه البيانات على جهازك، ويمكنك حذفها بمسح بيانات الموقع من إعدادات المتصفح. ولا نستخدم ملفات تعريف ارتباط للإعلانات أو لتتبع الزوار.</p>
+<h3>من يطّلع على بياناتك</h3>
+<p>لا نبيع بياناتك. يطّلع عليها فريق سيتي كوم المسؤول عن الطلبات، وتمر عبر خدمتين نعتمد عليهما:</p>
+<ul><li><strong>واتساب:</strong> يُرسل طلبك من حسابك على واتساب، وتسري على الرسالة سياسة خصوصية واتساب.</li><li><strong>Cloudflare:</strong> تستضيف الموقع وبياناته على خوادم قد تكون خارج مصر، وتعالج بيانات تقنية مثل عنوان IP ونوع المتصفح لتشغيل الموقع وحمايته.</li></ul>
+<p>وقد نفصح عن بيانات إذا ألزمنا القانون بذلك.</p>
+<h3>دخول مديري الموقع</h3>
+<p>يدخل مديرو الموقع إلى لوحة الإدارة بحساب Google. نستخدم عنوان البريد الإلكتروني فقط للتأكد من أن الحساب مسموح له بالدخول، ونحفظه في ملف تعريف ارتباط ينتهي بعد 14 يومًا. ولا نطلب الوصول إلى الرسائل أو الملفات أو أي بيانات أخرى في حساب Google.</p>
+<h3>مدة الاحتفاظ بالبيانات</h3>
+<p>نحتفظ بنسخة الطلب ما دمنا نحتاج إليها لتنفيذه وخدمة ما بعد البيع والضمان، أو للمدة التي يلزمنا بها القانون.</p>
+<h3>حقوقك</h3>
+<p>يمكنك أن تطلب الاطلاع على بياناتك أو تصحيحها أو حذفها. <a href="/contact-us">تواصل معنا</a> واذكر رقم الهاتف الذي طلبت به.</p>
+<h3>تعديل هذه السياسة</h3>
+<p>إذا غيّرنا طريقة تعاملنا مع بياناتك، فسنحدّث هذه الصفحة وتاريخها.</p>', '<p>This page explains what information we collect when you use the City Com website, why we need it, and who sees it. Last updated: 24 December 2026.</p>
+<h3>What we keep when you send an order</h3>
+<p>When you press the button to send your order, we save a copy of it in our system. It includes:</p>
+<ul><li>Your name or company name</li><li>Your phone number</li><li>Your notes, if you wrote any</li><li>The products, quantities, prices and time of the order</li></ul>
+<p>We use this information to reply to you, confirm price and availability, prepare your order, and support you after the sale. We do not use it for advertising.</p>
+<h3>Payment</h3>
+<p>There is no payment on this website, and we never ask for your bank card details here. Please do not send them in your order notes.</p>
+<h3>What is kept on your device</h3>
+<p>Your browser keeps the contents of your cart. After you send an order, it also keeps your name and phone number, so you do not have to type them again. This stays on your device, and you can remove it by clearing this site''s data in your browser settings. We do not use advertising or tracking cookies.</p>
+<h3>Who sees your information</h3>
+<p>We do not sell your information. The City Com team that handles orders sees it, and it passes through two services we rely on:</p>
+<ul><li><strong>WhatsApp:</strong> your order is sent from your own WhatsApp account, and WhatsApp''s privacy policy applies to the message.</li><li><strong>Cloudflare:</strong> hosts the website and its data on servers that may be outside Egypt, and processes technical data such as IP address and browser type to run and protect the site.</li></ul>
+<p>We may also disclose information if the law requires it.</p>
+<h3>Sign-in for site managers</h3>
+<p>Site managers sign in to the admin area with a Google account. We use only the email address, to check that the account is allowed in, and keep it in a cookie that expires after 14 days. We do not ask for access to emails, files or anything else in the Google account.</p>
+<h3>How long we keep information</h3>
+<p>We keep the copy of your order for as long as we need it to fulfil the order and provide after-sales and warranty service, or for as long as the law requires.</p>
+<h3>Your rights</h3>
+<p>You can ask to see, correct or delete your information. <a href="/en/contact-us">Contact us</a> and give the phone number you ordered with.</p>
+<h3>Changes to this policy</h3>
+<p>If we change how we handle your information, we will update this page and its date.</p>');
 UPDATE catalogue_version SET version = version + 1;

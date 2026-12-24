@@ -1,4 +1,4 @@
-import { SELF } from 'cloudflare:test';
+import { env, SELF } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import { asAdmin, models, ORIGIN, read, visit } from './support.ts';
 
@@ -124,6 +124,14 @@ describe('addresses', () => {
     const trial = await SELF.fetch('https://citycomeg.someone.workers.dev/');
     expect(trial.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
     expect((await visit('/')).headers.get('X-Robots-Tag')).toBeNull();
+  });
+
+  it('has a privacy policy in both languages, linked from every page', async () => {
+    await env.DB.prepare("INSERT INTO pages (slug, title_ar, title_en, body_ar, body_en) VALUES ('privacy-policy', 'سياسة الخصوصية', 'Privacy policy', '<p>بياناتك</p>', '<p>Your data</p>')").run();
+    expect(await read('/cart')).toContain('href="/privacy-policy"');
+    expect(await read('/privacy-policy')).toContain('<p>بياناتك</p>');
+    expect(await read('/en/privacy-policy')).toContain('<p>Your data</p>');
+    expect(await read('/sitemap.xml')).toContain(`${ORIGIN}/en/privacy-policy<`);
   });
 
   it('lets Cloudflare keep finished pages, and nothing private', async () => {

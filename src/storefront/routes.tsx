@@ -62,7 +62,7 @@ for (const prefix of ['', '/en']) {
     return page(c, <ProductPage {...context} product={await loadProduct(c.env.DB, summary)} />);
   });
 
-  for (const slug of ['about-us', 'faq', 'contact-us']) {
+  for (const slug of ['about-us', 'faq', 'contact-us', 'privacy-policy']) {
     storefront.get(`${prefix}/${slug}`, async (c) => {
       const context = await pageContext(c);
       const text = await c.env.DB.prepare(`SELECT slug, title_${context.lang} AS title, body_${context.lang} AS body FROM pages WHERE slug = ?`)
@@ -83,7 +83,7 @@ storefront.get('/sitemap.xml', async (c) => {
   const { origin } = new URL(c.req.url);
   const catalogue = await loadCatalogue(c.env.DB);
   const paths = [
-    '/', '/shop', '/categories', '/about-us', '/faq', '/contact-us',
+    '/', '/shop', '/categories', '/about-us', '/faq', '/contact-us', '/privacy-policy',
     ...visibleCategories(catalogue).map(({ slug }) => `/product-category/${slug}`),
     ...catalogue.visible.map(({ slug }) => `/product/${slug}`),
   ];

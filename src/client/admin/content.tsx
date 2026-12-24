@@ -9,7 +9,7 @@ import type { ViewProps } from './main.tsx';
 import { Button, Dialog, Field, messageOf, moved, PageHead, RichText } from './parts.tsx';
 import { unsaved } from './unsaved.ts';
 
-const PAGES = [['about-us', 'من نحن'], ['faq', 'الأسئلة الشائعة'], ['contact-us', 'تواصل معنا']] as const;
+const PAGES = [['about-us', 'من نحن'], ['faq', 'الأسئلة الشائعة'], ['contact-us', 'تواصل معنا'], ['privacy-policy', 'سياسة الخصوصية']] as const;
 
 type Key<T> = { [K in keyof SiteContent]: SiteContent[K] extends T ? K : never }[keyof SiteContent];
 
