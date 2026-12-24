@@ -32,10 +32,10 @@ npx wrangler d1 create citycomeg          # انسخ database_id إلى wrangler
 npx wrangler r2 bucket create citycomeg-images
 npm run db:remote                          # ينشئ الجداول وينقل المنتجات، مرة واحدة فقط
 npm run deploy
-npx wrangler secret put ADMIN_EMAILS       # عناوين Gmail المسموح لها بالدخول، بينها فاصلة
-npx wrangler secret put SESSION_SECRET     # نص عشوائي طويل، مثل ناتج: openssl rand -hex 32
-npx wrangler secret put GOOGLE_CLIENT_ID
-npx wrangler secret put GOOGLE_CLIENT_SECRET
+npx wrangler secret put ADMIN_EMAILS --env="" # عناوين Gmail المسموح لها بالدخول، بينها فاصلة
+npx wrangler secret put SESSION_SECRET --env="" # نص عشوائي طويل، مثل ناتج: openssl rand -hex 32
+npx wrangler secret put GOOGLE_CLIENT_ID --env=""
+npx wrangler secret put GOOGLE_CLIENT_SECRET --env=""
 ```
 
 > **تحذير:** الأمر `npm run db:remote` يستبدل كل المنتجات والأقسام والعلامات. لا تشغّله مرة أخرى بعد بدء التعديل من لوحة الإدارة.
