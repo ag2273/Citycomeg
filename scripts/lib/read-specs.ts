@@ -1,10 +1,6 @@
 import { htmlToText } from '../../src/shared/clean-html.ts';
 import { SPEC_LABELS } from '../../src/shared/spec-labels.ts';
-
-export interface Spec {
-  label: string;
-  value: string;
-}
+import type { Spec } from '../../src/shared/types.ts';
 
 /** Other wordings of our labels used in the old descriptions. */
 const WORDINGS: Record<string, string> = {

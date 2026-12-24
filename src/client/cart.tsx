@@ -1,6 +1,6 @@
 import { render } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { money } from '../shared/format.ts';
+import { money, readNumber } from '../shared/format.ts';
 import { href, texts, type Lang } from '../shared/i18n.ts';
 import { orderMessage, provisionalTotal } from '../shared/order-message.ts';
 import { internationalPhone, whatsAppLink } from '../shared/phone.ts';
@@ -30,6 +30,8 @@ function savedDetails(): { name: string; phone: string } {
 function Cart() {
   const [items, setItems] = useState(readCart);
   const [products, setProducts] = useState<Map<number, CartProduct>>();
+  /** Models taken out because they sold out. Empty when they were withdrawn from the shop altogether. */
+  const [removed, setRemoved] = useState<string[]>();
   const [failed, setFailed] = useState(false);
   const [details, setDetails] = useState(() => ({ ...savedDetails(), note: '' }));
   const [checked, setChecked] = useState(false);
@@ -44,7 +46,9 @@ function Cart() {
       const list: CartProduct[] = await response.json();
       const found = new Map(list.map((product) => [product.id, product]));
       // Products removed from the shop, or sold out since, cannot be ordered.
-      for (const id of ids) if (!found.has(id) || found.get(id)!.stock === 0) setQuantity(id, 0);
+      const unavailable = ids.filter((id) => !found.has(id) || found.get(id)!.stock === 0);
+      for (const id of unavailable) setQuantity(id, 0);
+      if (unavailable.length) setRemoved(unavailable.flatMap((id) => found.get(id)?.model ?? []));
       setProducts(found);
       setItems(readCart());
     } catch {
@@ -86,8 +90,10 @@ function Cart() {
     );
   }
 
+  const notice = removed && <p class="cart-notice" role="status">{t.noLongerAvailable}{removed.length > 0 && <>: <bdi dir="ltr">{removed.join(', ')}</bdi></>}</p>;
+
   if (!lines.length) {
-    return <><h1>{t.cartTitle}</h1><div class="empty"><p>{t.cartEmpty}</p><a class="button button-blue" href={href(lang, '/shop')}>{t.browse}</a></div></>;
+    return <><h1>{t.cartTitle}</h1>{notice}<div class="empty"><p>{t.cartEmpty}</p><a class="button button-blue" href={href(lang, '/shop')}>{t.browse}</a></div></>;
   }
 
   const nameError = details.name.trim() ? '' : t.nameMissing;
@@ -133,6 +139,7 @@ function Cart() {
   return (
     <>
       <h1>{t.cartTitle}</h1>
+      {notice}
       <form class="cart" noValidate onSubmit={send}>
         <section class="panel cart-items" aria-label={t.products}>
           <ul>
@@ -148,7 +155,7 @@ function Cart() {
                   <button type="button" aria-label={`${t.increase}: ${product.model}`} onClick={() => change(id, quantity + 1)}><Icon name="plus" /></button>
                   <input type="text" inputMode="numeric" aria-label={`${t.quantity}: ${product.model}`} value={quantity}
                     onChange={(event) => {
-                      const typed = Math.trunc(Number(event.currentTarget.value));
+                      const typed = Math.trunc(readNumber(event.currentTarget.value));
                       if (typed > 0) change(id, typed);
                       event.currentTarget.value = String(readCart().find((item) => item.id === id)?.quantity ?? quantity);
                     }} />

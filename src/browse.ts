@@ -1,12 +1,12 @@
 import type { Catalogue } from './catalogue.ts';
+import { readNumber } from './shared/format.ts';
 import { searchProducts } from './shared/search.ts';
-import type { Category, Management, ProductSummary } from './shared/types.ts';
+import { MANAGEMENT, type Category, type Management, type ProductSummary } from './shared/types.ts';
 
-export const PAGE_SIZE = 24;
+const PAGE_SIZE = 24;
 export const PORT_RANGES = ['1-10', '11-20', '21-30', '31-'] as const;
 export type PortRange = (typeof PORT_RANGES)[number];
-const MANAGEMENT: Management[] = ['unmanaged', 'smart', 'managed'];
-const SORTS = ['new', 'price-asc', 'price-desc'] as const;
+export const SORTS = ['new', 'price-asc', 'price-desc'] as const;
 export type Sort = (typeof SORTS)[number];
 
 /** What a Visitor chose on a listing page. It travels in the page address. */
@@ -35,8 +35,8 @@ export interface Listing {
 
 export function readChoices(params: URLSearchParams): Choices {
   const amount = (name: string) => {
-    const value = Number(params.get(name)?.replace(/,/g, '') || NaN);
-    return Number.isFinite(value) && value >= 0 ? value : null;
+    const value = readNumber(params.get(name) ?? '');
+    return Number.isNaN(value) ? null : value;
   };
   return {
     query: (params.get('q') ?? '').trim().slice(0, 100),

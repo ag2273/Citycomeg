@@ -19,7 +19,10 @@ export interface ProductChange {
   hidden?: boolean;
 }
 
-export type ProductInput = Omit<Product, 'id' | 'slug' | 'createdAt' | 'image'>;
+type Editable = Omit<Product, 'id' | 'slug' | 'createdAt' | 'image'>;
+type Shared = 'price' | 'listPrice' | 'stock';
+/** Price, List Price and stock are left out when the Admin did not change them, because Orders and other Admins change them too. */
+export type ProductInput = Omit<Editable, Shared> & Partial<Pick<Editable, Shared>>;
 
 export interface TextPageInput {
   titleAr: string;

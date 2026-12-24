@@ -1,11 +1,11 @@
-import { brandName, browse, PORT_RANGES, relatedProducts, visibleCategories, writeChoices, type Choices } from '../browse.ts';
+import { brandName, browse, PORT_RANGES, relatedProducts, SORTS, visibleCategories, writeChoices, type Choices } from '../browse.ts';
 import assets from '../generated/assets.json';
 import { cleanHtml, htmlToText } from '../shared/clean-html.ts';
 import { money } from '../shared/format.ts';
 import { href, MANAGEMENT_NAMES, texts } from '../shared/i18n.ts';
 import { whatsAppLink } from '../shared/phone.ts';
 import { specLabel } from '../shared/spec-labels.ts';
-import type { Category, Product, ProductSummary } from '../shared/types.ts';
+import { isLowStock, type Category, type Product, type ProductSummary } from '../shared/types.ts';
 import { DiscountBadge, Icon, ModelTag, Price, ProductCard } from '../shared/ui.tsx';
 import { Layout, SectionHead, type PageContext } from './layout.tsx';
 
@@ -38,7 +38,7 @@ export function HomePage(page: PageContext) {
     .filter((product) => product.price !== null && product.listPrice !== null && product.stock !== 0)
     .sort((a, b) => saving(b) - saving(a))
     .slice(0, 8);
-  const featured = visible.filter((product) => product.featured).slice(0, 4);
+  const featured = visible.filter((product) => product.featured).slice(0, 8);
   const brands = browse(catalogue, NO_CHOICES).options.brands;
   return (
     <Layout {...page} title={`${t.brandName} | ${content.homeTitle[lang]}`} description={content.homeText[lang]}>
@@ -140,7 +140,7 @@ export function ListingPage({ choices, category, ...page }: PageContext & { choi
             <button type="button" class="button button-light filter-button" aria-expanded="false" aria-controls="filters" data-filter><Icon name="filter" /><span>{t.filter}</span></button>
             <label class="sort"><span>{t.sort}</span>
               <select name="sort" form="filters" data-submit>
-                {(['new', 'price-asc', 'price-desc'] as const).map((sort) => <option value={sort} selected={sort === choices.sort}>{t.sorts[sort]}</option>)}
+                {SORTS.map((sort) => <option value={sort} selected={sort === choices.sort}>{t.sorts[sort]}</option>)}
               </select>
             </label>
           </div>
@@ -231,7 +231,7 @@ export function ProductPage({ product, ...page }: PageContext & { product: Produ
   const name = (lang === 'ar' && product.nameAr) || product.nameEn;
   const category = visibleCategories(catalogue).find(({ id }) => product.categoryIds.includes(id));
   const soldOut = product.stock === 0;
-  const low = product.stock !== null && !soldOut && product.stock <= product.lowStockAt;
+  const low = isLowStock(product);
   const related = relatedProducts(catalogue, product);
   const brand = brandName(catalogue, product);
   const description = htmlToText(product.description).slice(0, 200);

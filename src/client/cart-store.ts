@@ -1,3 +1,5 @@
+import { MAX_CART_LINES, MAX_QUANTITY } from '../shared/limits.ts';
+
 /** The Cart lives in this browser only, so it survives closing the page and needs no account. */
 export interface CartItem {
   id: number;
@@ -5,8 +7,6 @@ export interface CartItem {
 }
 
 const KEY = 'citycom-cart';
-export const MAX_KINDS = 60;
-const MAX_QUANTITY = 9999;
 
 export function readCart(): CartItem[] {
   try {
@@ -27,12 +27,15 @@ function writeCart(items: CartItem[]): void {
   showCount(items);
 }
 
-export function addToCart(id: number, quantity: number): void {
+/** Returns false when the Cart cannot hold another Product. */
+export function addToCart(id: number, quantity: number): boolean {
   const items = readCart();
   const existing = items.find((item) => item.id === id);
   if (existing) existing.quantity = Math.min(existing.quantity + quantity, MAX_QUANTITY);
-  else if (items.length < MAX_KINDS) items.push({ id, quantity });
+  else if (items.length < MAX_CART_LINES) items.push({ id, quantity });
+  else return false;
   writeCart(items);
+  return true;
 }
 
 export function setQuantity(id: number, quantity: number): void {

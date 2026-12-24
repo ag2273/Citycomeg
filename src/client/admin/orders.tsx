@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
-import { money } from '../../shared/format.ts';
+import { money, readNumber } from '../../shared/format.ts';
+import { ORDERS_PER_PAGE } from '../../shared/limits.ts';
 import { whatsAppLink } from '../../shared/phone.ts';
-import { readNumber } from '../../shared/spreadsheet.ts';
 import type { Order, OrderStatus, OrderSummary } from '../../shared/types.ts';
 import { Icon, ModelTag } from '../../shared/ui.tsx';
 import { server } from './api.ts';
@@ -9,7 +9,6 @@ import type { ViewProps } from './main.tsx';
 import { Button, Confirm, messageOf, PageHead } from './parts.tsx';
 
 const STATUS: Record<OrderStatus, string> = { new: 'جديد', confirmed: 'مؤكد', delivered: 'تم التسليم', cancelled: 'ملغى' };
-const PAGE = 50;
 
 const time = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 
@@ -44,7 +43,7 @@ export function OrdersView({ reload, notify }: ViewProps) {
         <div class="orders">
           <div>
             <table class="table order-list">
-              <thead><tr><th scope="col">الطلب</th><th scope="col">العميل</th><th scope="col">الوقت</th><th scope="col">الإجمالي</th><th scope="col">الحالة</th></tr></thead>
+              <thead><tr><th scope="col">الطلب</th><th scope="col">العميل</th><th scope="col">الوقت</th><th scope="col">الإجمالي المبدئي</th><th scope="col">الحالة</th></tr></thead>
               <tbody>{list.orders.map((order) => (
                 <tr class={order.id === open?.id ? 'chosen' : ''}>
                   <td><button type="button" class="link" aria-label={`فتح الطلب ${order.id}`} onClick={() => show(order.id)}>{order.id}</button></td>
@@ -52,7 +51,7 @@ export function OrdersView({ reload, notify }: ViewProps) {
                 </tr>
               ))}</tbody>
             </table>
-            {total > PAGE && <div class="pager"><span>صفحة {page}</span><div class="actions"><Button disabled={page === 1} onClick={() => setPage(page - 1)}>السابق</Button><Button disabled={page * PAGE >= total} onClick={() => setPage(page + 1)}>التالي</Button></div></div>}
+            {total > ORDERS_PER_PAGE && <div class="pager"><span>صفحة {page}</span><div class="actions"><Button disabled={page === 1} onClick={() => setPage(page - 1)}>السابق</Button><Button disabled={page * ORDERS_PER_PAGE >= total} onClick={() => setPage(page + 1)}>التالي</Button></div></div>}
           </div>
           {open && <OrderDetails key={open.id} order={open} onChange={changed} notify={notify} />}
         </div>
@@ -71,6 +70,8 @@ function OrderDetails({ order, onChange, notify }: { order: Order; onChange: (or
   const read = (text: string) => (text.trim() ? readNumber(text) : null);
   const edited = order.lines.filter((line, index) => read(prices[index]!) !== line.price);
   const total = order.lines.reduce((sum, line, index) => sum + (read(prices[index]!) || 0) * line.quantity, 0);
+
+  const totalName = prices.every((price) => price.trim()) ? 'الإجمالي' : 'الإجمالي المبدئي';
 
   const savePrices = async (): Promise<Order> => {
     if (!edited.length) return order;
@@ -98,7 +99,7 @@ function OrderDetails({ order, onChange, notify }: { order: Order; onChange: (or
       return `\u200f${index + 1}. ${line.model} × ${line.quantity} = ${price ? `${money(price * line.quantity)} ج.م` : 'سنؤكد لك السعر'}`;
     }),
     '',
-    `*الإجمالي: ${money(total)} ج.م*`,
+    `*${totalName}: ${money(total)} ج.م*`,
   ].join('\n');
 
   return (
@@ -116,9 +117,10 @@ function OrderDetails({ order, onChange, notify }: { order: Order; onChange: (or
           </li>
         ))}
       </ul>
-      <div class="order-total"><span>الإجمالي</span><strong>{Number.isNaN(total) ? '' : money(total)} ج.م</strong></div>
+      <div class="order-total"><span>{totalName}</span><strong>{Number.isNaN(total) ? '' : money(total)} ج.م</strong></div>
       {edited.length > 0 && <Button disabled={busy} onClick={() => run(savePrices, 'حُفظت الأسعار')}>حفظ الأسعار</Button>}
-      <a class="button button-green" href={whatsAppLink(order.phone, reply)} target="_blank" rel="noopener"><Icon name="whatsapp" /><span>الرد على العميل عبر واتساب</span></a>
+      <a class="button button-green" href={whatsAppLink(order.phone, reply)} target="_blank" rel="noopener"
+        onClick={() => { if (edited.length) void run(savePrices, 'حُفظت الأسعار التي أرسلتها'); }}><Icon name="whatsapp" /><span>الرد على العميل عبر واتساب</span></a>
       {editable && (
         <div class="actions">
           {order.status === 'new' && <Button look="blue" icon="check" disabled={busy} onClick={() => move('confirmed', 'تأكد الطلب وخُصمت الكميات')}>تأكيد الطلب</Button>}

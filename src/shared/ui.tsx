@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { discountPercent, money } from './format.ts';
 import { href, texts, type Lang } from './i18n.ts';
-import type { ProductSummary } from './types.ts';
+import { isLowStock, type ProductSummary } from './types.ts';
 
 const ICONS = {
   search: 'M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm2 9-4-4',
@@ -63,7 +63,7 @@ export function DiscountBadge({ product, lang }: { product: Pick<ProductSummary,
 export function ProductCard({ product, lang }: { product: ProductSummary; lang: Lang }) {
   const t = texts(lang);
   const soldOut = product.stock === 0;
-  const low = product.stock !== null && !soldOut && product.stock <= product.lowStockAt;
+  const low = isLowStock(product);
   return (
     <article class="card">
       <a class="card-link" href={href(lang, `/product/${product.slug}`)}>

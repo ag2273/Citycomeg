@@ -1,5 +1,8 @@
 /** Turns one product, as pulled from the old WooCommerce site, into a catalogue Product. */
 
+import { plainSlug } from '../../src/shared/slug.ts';
+import type { Management } from '../../src/shared/types.ts';
+
 export interface SourceProduct {
   id: number;
   name: string;
@@ -25,8 +28,6 @@ export interface MappedProduct {
   poe: boolean;
   management: Management | null;
 }
-
-export type Management = 'unmanaged' | 'smart' | 'managed';
 
 /** Every spelling of a Brand found in the source, mapped to the one we publish. */
 const BRANDS: [RegExp, string][] = [
@@ -66,7 +67,7 @@ export function mapProduct(source: SourceProduct): MappedProduct {
 
   return {
     id: source.id,
-    slug: decodeURIComponent(source.slug).normalize('NFKC').replace(/[‐-―]/g, '-').toLowerCase(),
+    slug: plainSlug(decodeURIComponent(source.slug)),
     model,
     nameAr: arabicName(nameEn, brand, model, ports),
     nameEn: nameEn || name,
@@ -93,7 +94,7 @@ function tidy(text: string): string {
     .trim();
 }
 
-export function canonicalBrand(text: string): string | null {
+function canonicalBrand(text: string): string | null {
   return BRANDS.find(([spelling]) => spelling.test(text))?.[1] ?? null;
 }
 

@@ -6,10 +6,10 @@ addEventListener('storage', () => showCount());
 addEventListener('pageshow', () => showCount());
 
 let toastTimer = 0;
-function showToast(): void {
+function showToast(added: boolean): void {
   const toast = document.querySelector<HTMLElement>('[data-toast]')!;
   const link = Object.assign(document.createElement('a'), { href: toast.dataset.cart!, textContent: toast.dataset.view! });
-  toast.replaceChildren(toast.dataset.added!, link);
+  toast.replaceChildren(added ? toast.dataset.added! : toast.dataset.full!, link);
   toast.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => (toast.hidden = true), 5000);
@@ -27,8 +27,7 @@ document.addEventListener('click', (event) => {
   const { add, step, image, expand } = button.dataset;
   const quantity = button.closest('[data-buy]')?.querySelector<HTMLOutputElement>('[data-quantity]');
   if (add) {
-    addToCart(Number(add), Number(quantity?.value ?? 1));
-    showToast();
+    showToast(addToCart(Number(add), Number(quantity?.value ?? 1)));
   } else if (step && quantity) {
     quantity.value = String(Math.max(1, Number(quantity.value) + Number(step)));
   } else if (image) {

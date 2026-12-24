@@ -85,8 +85,8 @@ describe('quick edits', () => {
     ['a price of zero', { id: 1, price: 0 }],
     ['a price that is text', { id: 1, price: '5000' }],
     ['a negative quantity', { id: 1, stock: -1 }],
-    ['a price before discount below the price', { id: 1, listPrice: 4000 }],
-    ['a price raised above the price before discount', { id: 2, price: 31000 }],
+    ['a List Price below the price', { id: 1, listPrice: 4000 }],
+    ['a price raised above the List Price', { id: 2, price: 31000 }],
   ])('refuses %s and changes nothing', async (_, change) => {
     const response = await asAdmin('PATCH', '/products', { changes: [{ id: 3, price: 1 }, change] });
     expect(response.status).toBe(400);
@@ -112,6 +112,13 @@ describe('editing a Product', () => {
     expect((await asAdmin('PUT', '/products/1', PRODUCT)).status).toBe(200);
     expect(await read('/product/dgs-f1024')).toContain('DGS-1100-08');
     expect((await catalogue()).products.find(({ id }) => id === 1)!.categoryIds.sort()).toEqual([10, 20]);
+  });
+
+  it('leaves stock and prices alone when they were not edited, so an Order confirmed meanwhile keeps its effect', async () => {
+    const { price: _price, listPrice: _listPrice, stock: _stock, ...untouched } = PRODUCT;
+    await asAdmin('PATCH', '/products', { changes: [{ id: 1, stock: 9 }] });
+    expect((await asAdmin('PUT', '/products/1', untouched)).status).toBe(200);
+    expect(await product(1)).toMatchObject({ model: 'DGS-1100-08', price: 4999, listPrice: null, stock: 9 });
   });
 
   it('refuses images from elsewhere and unknown Categories', async () => {
@@ -143,6 +150,14 @@ describe('images', () => {
     expect((await visit(path)).status).toBe(404);
   });
 
+  it('clears out images that were uploaded but never saved', async () => {
+    const [abandoned, used, recent] = [await upload(), await upload(), await upload()];
+    await asAdmin('PUT', '/products/1', { ...PRODUCT, images: [used] });
+    await env.DB.prepare("UPDATE uploads SET created_at = '2026-01-01' WHERE path != ?").bind(recent).run();
+    await upload();
+    expect(await Promise.all([abandoned, used, recent].map(async (path) => (await visit(path)).status))).toEqual([404, 200, 200]);
+  });
+
   it('refuses files that are not images, and images that are too large', async () => {
     expect((await asAdmin('POST', '/images', new Blob(['<svg onload=alert(1)>']), { headers: { 'Content-Type': 'image/webp' } })).status).toBe(415);
     const large = new Blob([bytes, new Uint8Array(1_500_000)]);
@@ -150,7 +165,7 @@ describe('images', () => {
   });
 
   it('stops well before the free storage runs out', async () => {
-    await env.DB.prepare("INSERT INTO uploads (path, bytes, created_at) VALUES ('/uploads/big', 4999999990, '')").run();
+    await env.DB.prepare("INSERT INTO uploads (path, bytes, created_at) VALUES ('/uploads/big', 4999999990, ?)").bind(new Date().toISOString()).run();
     expect((await asAdmin('POST', '/images', webp)).status).toBe(409);
   });
 });
@@ -161,8 +176,7 @@ describe('Categories and Brands', () => {
   it('reorders the storefront', async () => {
     await asAdmin('PUT', '/categories/order', { ids: [30, 10, 20] });
     const html = await read('/categories');
-    const places = ['racks', 'switches', 'routers'].map((slug) => html.lastIndexOf(`/product-category/${slug}`));
-    expect(places).toEqual([...places].sort((a, b) => a - b));
+    expect([...html.matchAll(/class="tile" href="([^"]+)"/g)].map((match) => match[1])).toEqual(['/product-category/racks', '/product-category/switches', '/product-category/routers']);
   });
 
   it('hides a Category but keeps its Products reachable', async () => {

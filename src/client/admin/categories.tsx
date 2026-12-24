@@ -4,7 +4,7 @@ import type { Brand, Category } from '../../shared/types.ts';
 import { Icon } from '../../shared/ui.tsx';
 import { server, type CategoryInput } from './api.ts';
 import type { ViewProps } from './main.tsx';
-import { Button, Dialog, Field, ImagePicker, messageOf, PageHead, Switch } from './parts.tsx';
+import { Button, Dialog, Field, ImagePicker, messageOf, moved, PageHead, Switch } from './parts.tsx';
 
 export function CategoriesView({ catalogue, reload, notify }: ViewProps) {
   const { categories, brands, products } = catalogue;
@@ -26,9 +26,7 @@ export function CategoriesView({ catalogue, reload, notify }: ViewProps) {
   };
   const move = (from: number, to: number) => {
     if (from === to || to < 0 || to >= categories.length) return;
-    const ids = categories.map(({ id }) => id);
-    ids.splice(to, 0, ...ids.splice(from, 1));
-    void run(server.orderCategories(ids), 'تغيّر الترتيب في الموقع');
+    void run(server.orderCategories(moved(categories.map(({ id }) => id), from, to)), 'تغيّر الترتيب في الموقع');
   };
 
   return (
@@ -70,19 +68,22 @@ export function CategoriesView({ catalogue, reload, notify }: ViewProps) {
   );
 }
 
+async function closeWhen(onClose: () => void, saved: Promise<boolean>) {
+  if (await saved) onClose();
+}
+
 function CategoryDialog({ category, notify, onClose, onSave, onDelete }: {
   category: Category | null; notify: ViewProps['notify']; onClose: () => void; onSave: (id: number | null, input: CategoryInput) => Promise<boolean>; onDelete: (id: number) => Promise<boolean>;
 }) {
   const [draft, setDraft] = useState<CategoryInput>(category ?? { nameAr: '', nameEn: '', image: null, hidden: false });
   const set = (change: Partial<CategoryInput>) => setDraft((current) => ({ ...current, ...change }));
-  const closeAfter = async (task: Promise<boolean>) => { if (await task) onClose(); };
   return (
     <Dialog title={category ? 'تعديل القسم' : 'قسم جديد'} onClose={onClose}>
-      <form class="stack" onSubmit={(event) => { event.preventDefault(); void closeAfter(onSave(category?.id ?? null, draft)); }}>
+      <form class="stack" onSubmit={(event) => { event.preventDefault(); void closeWhen(onClose, onSave(category?.id ?? null, draft)); }}>
         <Field label="الاسم بالعربية" value={draft.nameAr} onInput={(nameAr) => set({ nameAr })} />
         <Field label="الاسم بالإنجليزية" dir="ltr" value={draft.nameEn} onInput={(nameEn) => set({ nameEn })} />
         <div class="images">{draft.image && <div><img src={draft.image} alt="صورة القسم" /></div>}<ImagePicker label={draft.image ? 'تغيير الصورة' : 'رفع صورة'} notify={notify} onImage={(image) => set({ image })} /></div>
-        <div class="actions"><Button look="blue" type="submit">حفظ</Button>{category && <Button icon="trash" onClick={() => closeAfter(onDelete(category.id))}>حذف القسم</Button>}</div>
+        <div class="actions"><Button look="blue" type="submit">حفظ</Button>{category && <Button icon="trash" onClick={() => closeWhen(onClose, onDelete(category.id))}>حذف القسم</Button>}</div>
       </form>
     </Dialog>
   );
@@ -90,12 +91,11 @@ function CategoryDialog({ category, notify, onClose, onSave, onDelete }: {
 
 function BrandDialog({ brand, onClose, onSave, onDelete }: { brand: Brand | null; onClose: () => void; onSave: (id: number | null, name: string) => Promise<boolean>; onDelete: (id: number) => Promise<boolean> }) {
   const [name, setName] = useState(brand?.name ?? '');
-  const closeAfter = async (task: Promise<boolean>) => { if (await task) onClose(); };
   return (
     <Dialog title={brand ? 'تعديل العلامة' : 'علامة جديدة'} onClose={onClose}>
-      <form class="stack" onSubmit={(event) => { event.preventDefault(); void closeAfter(onSave(brand?.id ?? null, name)); }}>
+      <form class="stack" onSubmit={(event) => { event.preventDefault(); void closeWhen(onClose, onSave(brand?.id ?? null, name)); }}>
         <Field label="اسم العلامة" dir="ltr" value={name} onInput={setName} />
-        <div class="actions"><Button look="blue" type="submit">حفظ</Button>{brand && <Button icon="trash" onClick={() => closeAfter(onDelete(brand.id))}>حذف العلامة</Button>}</div>
+        <div class="actions"><Button look="blue" type="submit">حفظ</Button>{brand && <Button icon="trash" onClick={() => closeWhen(onClose, onDelete(brand.id))}>حذف العلامة</Button>}</div>
       </form>
     </Dialog>
   );

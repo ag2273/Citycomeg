@@ -1,10 +1,8 @@
 import { writeCatalogue, type Catalogue } from './catalogue.ts';
+import { MAX_CART_LINES, MAX_QUANTITY, ORDERS_PER_PAGE } from './shared/limits.ts';
 import { internationalPhone } from './shared/phone.ts';
 import type { Order, OrderLine, OrderStatus, OrderSummary } from './shared/types.ts';
 import { amount, HttpError, integer, list, object, text } from './validate.ts';
-
-const MAX_KINDS = 60;
-const MAX_QUANTITY = 9999;
 
 /** Records a copy of what a Visitor sent on WhatsApp. Models and prices come from the catalogue, never from the browser. */
 export async function recordOrder(db: D1Database, catalogue: Catalogue, body: unknown): Promise<void> {
@@ -13,7 +11,7 @@ export async function recordOrder(db: D1Database, catalogue: Catalogue, body: un
   const phone = text(input.phone, 'رقم الهاتف', { max: 30, required: true });
   if (!internationalPhone(phone)) throw new HttpError(400, 'رقم الهاتف غير صحيح');
   const note = text(input.note ?? '', 'الملاحظات', { max: 1000 });
-  if (!Array.isArray(input.items) || !input.items.length || input.items.length > MAX_KINDS) throw new HttpError(400, 'السلة غير صالحة');
+  if (!Array.isArray(input.items) || !input.items.length || input.items.length > MAX_CART_LINES) throw new HttpError(400, 'السلة غير صالحة');
 
   const quantities = new Map<number, number>();
   for (const item of input.items.map(object)) {
@@ -38,7 +36,6 @@ export async function recordOrder(db: D1Database, catalogue: Catalogue, body: un
 
 const ORDER_COLUMNS = `orders.id, customer_name AS customerName, phone, status, created_at AS createdAt,
   (SELECT coalesce(sum(price * quantity), 0) FROM order_lines WHERE order_id = orders.id) AS provisionalTotal`;
-export const ORDERS_PER_PAGE = 50;
 
 export async function listOrders(db: D1Database, status: OrderStatus | null, page: number) {
   const [orders, counts] = await db.batch([
@@ -63,7 +60,7 @@ export async function loadOrder(db: D1Database, id: number): Promise<Order> {
 
 /** Fills in what the shop quoted for lines that were Price on Request, or corrects a price. */
 export async function quoteOrder(db: D1Database, id: number, body: unknown): Promise<Order> {
-  const prices = list(object(body).prices, 'الأسعار', MAX_KINDS, (item) => {
+  const prices = list(object(body).prices, 'الأسعار', MAX_CART_LINES, (item) => {
     const line = object(item);
     return { position: integer(line.position, 'السطر'), price: amount(line.price, 'السعر') };
   });
@@ -81,10 +78,10 @@ export async function quoteOrder(db: D1Database, id: number, body: unknown): Pro
 export async function moveOrder(db: D1Database, id: number, status: unknown): Promise<Order> {
   const statusIs = (...allowed: OrderStatus[]) => `(SELECT status FROM orders WHERE id = ?1) IN (${allowed.map((value) => `'${value}'`).join()})`;
   const setStatus = (from: string) => db.prepare(`UPDATE orders SET status = ?2 WHERE id = ?1 AND ${from}`).bind(id, status);
-  let results: D1Result[];
+  let moved: D1Result | undefined;
   // Each statement checks the status itself, so two Admins pressing at once cannot take stock twice.
   if (status === 'confirmed') {
-    results = await writeCatalogue(db, [
+    [, , moved] = await writeCatalogue(db, [
       db
         .prepare(`UPDATE order_lines SET stock_taken = min(quantity, products.stock) FROM products
           WHERE order_id = ?1 AND products.id = product_id AND products.stock IS NOT NULL AND ${statusIs('new')}`)
@@ -96,7 +93,7 @@ export async function moveOrder(db: D1Database, id: number, status: unknown): Pr
       setStatus(statusIs('new')),
     ]);
   } else if (status === 'cancelled') {
-    results = await writeCatalogue(db, [
+    [, , moved] = await writeCatalogue(db, [
       db
         .prepare(`UPDATE products SET stock = stock + line.stock_taken FROM order_lines AS line
           WHERE line.order_id = ?1 AND line.product_id = products.id AND products.stock IS NOT NULL AND ${statusIs('new', 'confirmed')}`)
@@ -105,12 +102,11 @@ export async function moveOrder(db: D1Database, id: number, status: unknown): Pr
       setStatus(statusIs('new', 'confirmed')),
     ]);
   } else if (status === 'delivered') {
-    results = [await setStatus(statusIs('confirmed')).run()];
+    moved = await setStatus(statusIs('confirmed')).run();
   } else {
     throw new HttpError(400, 'حالة غير معروفة');
   }
   const order = await loadOrder(db, id);
-  const moved = results[status === 'delivered' ? 0 : 2]!.meta.changes > 0;
-  if (!moved) throw new HttpError(409, 'تغيرت حالة الطلب، حدّث الصفحة ثم أعد المحاولة');
+  if (!moved?.meta.changes) throw new HttpError(409, 'تغيرت حالة الطلب، حدّث الصفحة ثم أعد المحاولة');
   return order;
 }

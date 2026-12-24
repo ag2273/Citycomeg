@@ -1,9 +1,9 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ProductChange } from '../../shared/admin-types.ts';
-import { money, westernDigits } from '../../shared/format.ts';
+import { money, readNumber, westernDigits } from '../../shared/format.ts';
 import { searchProducts } from '../../shared/search.ts';
-import { exportRow, HEADERS, readNumber, readSheet, type Cell, type SheetReading } from '../../shared/spreadsheet.ts';
-import type { ProductSummary } from '../../shared/types.ts';
+import { exportRow, HEADERS, readSheet, type Cell, type SheetReading } from '../../shared/spreadsheet.ts';
+import { isLowStock, type ProductSummary } from '../../shared/types.ts';
 import { Icon, ModelTag } from '../../shared/ui.tsx';
 import { server } from './api.ts';
 import type { ViewProps } from './main.tsx';
@@ -29,17 +29,18 @@ function parse(field: NumberField, typed: string): number | null | undefined {
   return (field === 'stock' ? Number.isInteger(value) && value >= 0 : value > 0) ? value : undefined;
 }
 
-const GAPS: { name: string; test: (product: ProductSummary) => boolean }[] = [
+const FILTERS: { name: string; test: (product: ProductSummary) => boolean }[] = [
   { name: 'الكل', test: () => true },
   { name: 'بلا سعر', test: (product) => product.price === null },
-  { name: 'قارب النفاد', test: (product) => product.stock !== null && product.stock > 0 && product.stock <= product.lowStockAt },
+  { name: 'قارب النفاد', test: isLowStock },
   { name: 'نفد', test: (product) => product.stock === 0 },
   { name: 'بلا صورة', test: (product) => !product.image },
   { name: 'مخفي', test: (product) => product.hidden },
 ];
 
 export function ProductsView({ catalogue, reload, notify }: ViewProps) {
-  const [gap, setGap] = useState(0);
+  const [filter, setFilter] = useState(0);
+  const [onlyChanged, setOnlyChanged] = useState(false);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState(0);
   const [brand, setBrand] = useState(0);
@@ -59,14 +60,15 @@ export function ProductsView({ catalogue, reload, notify }: ViewProps) {
     ),
     [catalogue, query, category, brand],
   );
-  const found = inSection.filter(GAPS[gap]!.test);
+  const reviewing = onlyChanged && Object.keys(edits).length > 0;
+  const found = reviewing ? catalogue.products.filter(({ id }) => id in edits) : inSection.filter(FILTERS[filter]!.test);
   const pageCount = Math.max(1, Math.ceil(found.length / PAGE));
   const current = Math.min(page, pageCount);
   const rows = found.slice((current - 1) * PAGE, current * PAGE);
 
   const { changes, problems } = useMemo(() => {
     const changes: ProductChange[] = [];
-    const problems = new Set<string>();
+    const problems = new Map<string, string>();
     for (const [id, edit] of Object.entries(edits)) {
       const product = byId.get(Number(id));
       if (!product) continue;
@@ -75,12 +77,12 @@ export function ProductsView({ catalogue, reload, notify }: ViewProps) {
         const typed = edit[field];
         if (typed === undefined) continue;
         const value = parse(field, typed);
-        if (value === undefined) problems.add(`${product.id}:${field}`);
+        if (value === undefined) problems.set(`${product.id}:${field}`, product.model);
         else if (value !== product[field]) change[field] = value;
       }
       const price = change.price === undefined ? product.price : change.price;
       const listPrice = change.listPrice === undefined ? product.listPrice : change.listPrice;
-      if (listPrice !== null && (price === null || listPrice <= price)) problems.add(`${product.id}:listPrice`);
+      if (listPrice !== null && (price === null || listPrice <= price)) problems.set(`${product.id}:listPrice`, product.model);
       if (edit.hidden !== undefined && edit.hidden !== product.hidden) change.hidden = edit.hidden;
       if (Object.keys(change).length > 1) changes.push(change);
     }
@@ -92,7 +94,7 @@ export function ProductsView({ catalogue, reload, notify }: ViewProps) {
   const edit = (id: number, change: RowEdit) => setEdits((all) => ({ ...all, [id]: { ...all[id], ...change } }));
   const choose = (ids: number[], on: boolean) => setChosen((all) => { const next = new Set(all); for (const id of ids) on ? next.add(id) : next.delete(id); return next; });
   const typedValue = (product: ProductSummary, field: NumberField) => edits[product.id]?.[field] ?? shown(product[field]);
-  const narrow = (change: () => void) => { change(); setPage(1); };
+  const narrow = (change: () => void) => { change(); setOnlyChanged(false); setPage(1); };
 
   const changePrices = () => {
     const rate = Number(westernDigits(percent).replace('%', '').trim() || NaN);
@@ -117,12 +119,16 @@ export function ProductsView({ catalogue, reload, notify }: ViewProps) {
   };
 
   const save = async () => {
-    if (problems.size) return notify('توجد خانات بها قيم غير صحيحة. السعر قبل الخصم يجب أن يكون أعلى من السعر', 'problem');
+    if (problems.size) {
+      setOnlyChanged(true);
+      return notify(`قيم غير صحيحة في: ${[...new Set(problems.values())].slice(0, 5).join('، ')}. السعر قبل الخصم يجب أن يكون أعلى من السعر`, 'problem');
+    }
     setSaving(true);
     try {
       await server.changeProducts(changes);
       await reload();
       setEdits({});
+      setOnlyChanged(false);
       setChosen(new Set());
       notify('حُفظت التعديلات وظهرت في الموقع');
     } catch (error) {
@@ -164,12 +170,16 @@ export function ProductsView({ catalogue, reload, notify }: ViewProps) {
     }
     notify('أُضيفت تعديلات الملف. راجعها ثم اضغط «حفظ ونشر»');
     setSheet(undefined);
+    setOnlyChanged(true);
+    setPage(1);
   };
 
+  const isChanged = (product: ProductSummary, field: NumberField) => edits[product.id]?.[field] !== undefined && parse(field, typedValue(product, field)) !== product[field];
   const input = (product: ProductSummary, field: NumberField, label: string, placeholder: string) => (
-    <input type="text" inputMode="decimal" dir="ltr" class={edits[product.id]?.[field] !== undefined && parse(field, typedValue(product, field)) !== product[field] ? 'changed' : ''}
+    <><input type="text" inputMode="decimal" dir="ltr" class={isChanged(product, field) ? 'changed' : ''}
       aria-label={`${label} ${product.model}`} aria-invalid={problems.has(`${product.id}:${field}`)} placeholder={placeholder}
       value={typedValue(product, field)} onInput={(event) => edit(product.id, { [field]: event.currentTarget.value })} />
+      {isChanged(product, field) && <small class="was">كان: {shown(product[field]) || placeholder}</small>}</>
   );
   const allChosen = found.length > 0 && found.every(({ id }) => chosen.has(id));
 
@@ -182,7 +192,7 @@ export function ProductsView({ catalogue, reload, notify }: ViewProps) {
         <a class="button button-blue" href="#/products/new"><Icon name="plus" /><span>منتج جديد</span></a>
       </PageHead>
       <div class="tabs">
-        {GAPS.map(({ name, test }, index) => <button type="button" aria-pressed={index === gap} onClick={() => narrow(() => setGap(index))}><span>{name}</span><strong>{inSection.filter(test).length}</strong></button>)}
+        {FILTERS.map(({ name, test }, index) => <button type="button" aria-pressed={index === filter} onClick={() => narrow(() => setFilter(index))}><span>{name}</span><strong>{inSection.filter(test).length}</strong></button>)}
       </div>
       <div class="finder">
         <label class="find"><Icon name="search" /><input type="search" aria-label="بحث في المنتجات" placeholder="رقم الطراز أو الاسم" value={query} onInput={(event) => { const { value } = event.currentTarget; narrow(() => setQuery(value)); }} /></label>
@@ -222,7 +232,7 @@ export function ProductsView({ catalogue, reload, notify }: ViewProps) {
                 <td data-label="السعر (ج.م)">{input(product, 'price', 'سعر', 'عند الطلب')}</td>
                 <td data-label="قبل الخصم">{input(product, 'listPrice', 'السعر قبل الخصم', 'بدون')}</td>
                 <td data-label="الكمية">{input(product, 'stock', 'كمية', 'غير محددة')}
-                  {product.stock === 0 ? <small class="out">نفد</small> : product.stock !== null && product.stock <= product.lowStockAt && <small class="low">قارب النفاد</small>}</td>
+                  {product.stock === 0 ? <small class="out">نفد</small> : isLowStock(product) && <small class="low">قارب النفاد</small>}</td>
                 <td class="cell-switch"><Switch on={!hidden} label={`إظهار ${product.model}`} onChange={(on) => edit(product.id, { hidden: !on })} /></td>
               </tr>
             );
@@ -237,6 +247,7 @@ export function ProductsView({ catalogue, reload, notify }: ViewProps) {
       )}
       {pending && (
         <div class="save-bar"><span>منتجات معدّلة لم تُحفظ بعد: {Math.max(changes.length, 1)}</span>
+          <button type="button" class="undo" aria-pressed={reviewing} onClick={() => { setOnlyChanged(!reviewing); setPage(1); }}>{reviewing ? 'عرض كل المنتجات' : 'مراجعة المعدّل'}</button>
           <button type="button" class="undo" onClick={() => setEdits({})}>تراجع</button><Button look="yellow" icon="check" disabled={saving} onClick={save}>{saving ? 'جارٍ الحفظ' : 'حفظ ونشر'}</Button>
         </div>
       )}

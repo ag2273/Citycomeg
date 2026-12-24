@@ -18,7 +18,7 @@ const ar = {
   askWhatsApp: 'اسألنا عبر واتساب',
   offers: 'عروض وخصومات حالية',
   allOffers: 'كل العروض',
-  forBusiness: 'سنترالات وراكات ووحدات تخزين للشركات',
+  forBusiness: 'منتجات مختارة للشركات',
   howTitle: 'الطلب يتم عبر واتساب',
   how: [
     ['اختر المنتجات', 'ابحث برقم الطراز وأضف الكميات التي تحتاجها إلى السلة'],
@@ -31,6 +31,7 @@ const ar = {
   addToCart: 'أضف إلى السلة',
   addAndAsk: 'أضفه واسأل عن السعر',
   added: 'أُضيف إلى السلة',
+  cartFull: 'السلة ممتلئة. أرسل هذا الطلب أولًا، ثم ابدأ طلبًا جديدًا',
   viewCart: 'عرض السلة',
   soldOutButton: 'غير متوفر حاليًا',
   available: 'متوفر',
@@ -92,6 +93,7 @@ const ar = {
   cartTitle: 'سلة الطلب',
   cartEmpty: 'السلة فارغة',
   cartLoading: 'جارٍ تحميل السلة',
+  noLongerAvailable: 'أزلنا من سلتك منتجات لم تعد متوفرة',
   cartLoadFailed: 'تعذر تحميل السلة. تحقق من الاتصال ثم أعد المحاولة',
   retry: 'إعادة المحاولة',
   products: 'المنتجات',
@@ -139,7 +141,7 @@ const en: typeof ar = {
   askWhatsApp: 'Ask us on WhatsApp',
   offers: 'Current offers',
   allOffers: 'All offers',
-  forBusiness: 'Phone systems, racks and storage for business',
+  forBusiness: 'Selected for business',
   howTitle: 'You order on WhatsApp',
   how: [
     ['Choose products', 'Search by model number and add the quantities you need to your cart'],
@@ -152,6 +154,7 @@ const en: typeof ar = {
   addToCart: 'Add to cart',
   addAndAsk: 'Add and ask for price',
   added: 'Added to cart',
+  cartFull: 'Your cart is full. Send this order first, then start a new one',
   viewCart: 'View cart',
   soldOutButton: 'Currently unavailable',
   available: 'Available',
@@ -211,6 +214,7 @@ const en: typeof ar = {
   cartTitle: 'Your cart',
   cartEmpty: 'Your cart is empty',
   cartLoading: 'Loading your cart',
+  noLongerAvailable: 'We removed products from your cart that are no longer available',
   cartLoadFailed: 'We could not load your cart. Check your connection and try again',
   retry: 'Try again',
   products: 'Products',
@@ -245,3 +249,5 @@ export const MANAGEMENT_NAMES = { unmanaged: 'Unmanaged', smart: 'Smart', manage
 
 /** Address of a storefront page in a language: English pages live under /en. */
 export const href = (lang: Lang, path: string) => (lang === 'en' ? (path === '/' ? '/en' : `/en${path}`) : path);
+
+export const langOf = (path: string): Lang => (/^\/en(?:\/|$)/.test(path) ? 'en' : 'ar');

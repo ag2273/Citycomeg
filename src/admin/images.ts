@@ -1,4 +1,3 @@
-import { loadCatalogue } from '../catalogue.ts';
 import type { Env } from '../env.ts';
 import { HttpError } from '../validate.ts';
 
@@ -22,6 +21,7 @@ export async function storeImage(env: Env, request: Request): Promise<string> {
   if (bytes.length > MAX_IMAGE_BYTES) throw tooLarge();
   const type = imageType(bytes);
   if (!type) throw new HttpError(415, 'الملف ليس صورة WebP أو JPEG أو PNG');
+  await removeAbandonedUploads(env);
   const total = await env.DB.prepare('SELECT coalesce(sum(bytes), 0) AS total FROM uploads').first<number>('total');
   if (total! + bytes.length > MAX_TOTAL_BYTES) throw new HttpError(409, 'امتلأت مساحة الصور المجانية. احذف صورًا قديمة أولًا');
   const path = `/uploads/${crypto.randomUUID()}.${type}`;
@@ -31,16 +31,28 @@ export async function storeImage(env: Env, request: Request): Promise<string> {
   return path;
 }
 
-/** Frees the space of uploaded images that no Product or Category shows any more. */
+const SHOWN = `SELECT image.value FROM products, json_each(products.images) AS image
+  UNION SELECT image FROM categories WHERE image IS NOT NULL`;
+
+/** An image is stored as soon as it is picked. When nothing shows it a day later, the editor was closed without saving. */
+async function removeAbandonedUploads(env: Env): Promise<void> {
+  const yesterday = new Date(Date.now() - 86_400_000).toISOString();
+  const { results } = await env.DB.prepare(`SELECT path FROM uploads WHERE created_at < ? AND path NOT IN (${SHOWN}) LIMIT 100`).bind(yesterday).all<{ path: string }>();
+  await remove(env, results);
+}
+
+/** Frees the space of those uploaded images that no Product or Category shows any more. */
 export async function removeUnusedUploads(env: Env, paths: string[]): Promise<void> {
-  const uploads = paths.filter((path) => path.startsWith('/uploads/'));
-  if (!uploads.length) return;
-  const { results } = await env.DB.prepare(`SELECT value AS path FROM json_each(?) WHERE value NOT IN (SELECT image.value FROM products, json_each(products.images) AS image)`)
-    .bind(JSON.stringify(uploads))
+  if (!paths.some((path) => path.startsWith('/uploads/'))) return;
+  const { results } = await env.DB.prepare(`SELECT path FROM uploads WHERE path IN (SELECT value FROM json_each(?)) AND path NOT IN (${SHOWN})`)
+    .bind(JSON.stringify(paths))
     .all<{ path: string }>();
-  const { categories } = await loadCatalogue(env.DB);
-  const unused = results.map(({ path }) => path).filter((path) => !categories.some(({ image }) => image === path));
-  if (!unused.length) return;
-  await env.IMAGES.delete(unused.map((path) => path.slice(1)));
-  await env.DB.prepare('DELETE FROM uploads WHERE path IN (SELECT value FROM json_each(?))').bind(JSON.stringify(unused)).run();
+  await remove(env, results);
+}
+
+async function remove(env: Env, uploads: { path: string }[]): Promise<void> {
+  if (!uploads.length) return;
+  const paths = uploads.map(({ path }) => path);
+  await env.IMAGES.delete(paths.map((path) => path.slice(1)));
+  await env.DB.prepare('DELETE FROM uploads WHERE path IN (SELECT value FROM json_each(?))').bind(JSON.stringify(paths)).run();
 }

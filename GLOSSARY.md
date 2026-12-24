@@ -42,6 +42,10 @@ _Avoid_: Deleted, draft, disabled
 The hand-picked Products shown in the rack illustration at the top of the home page. Arabic: المنتجات في الراك.
 _Avoid_: Slider, banner
 
+**Featured**:
+A Product an Admin marked to appear in its own row on the home page. Arabic: مميز في الرئيسية.
+_Avoid_: Showcase, which is the rack illustration
+
 ### Ordering
 
 **Cart**:

@@ -3,10 +3,12 @@ import { loadCatalogue, loadProduct, writeCatalogue, type Catalogue } from '../c
 import type { Env } from '../env.ts';
 import { listOrders, loadOrder, moveOrder, quoteOrder } from '../orders.ts';
 import { cleanHtml } from '../shared/clean-html.ts';
-import type { AdminCatalogue, ProductChange, ProductInput, TextPageInput } from '../shared/admin-types.ts';
+import type { AdminCatalogue, ProductChange, TextPageInput } from '../shared/admin-types.ts';
 import { westernDigits } from '../shared/format.ts';
+import { MAX_SHOWCASE } from '../shared/limits.ts';
+import { isEgyptianMobile } from '../shared/phone.ts';
 import type { SiteContent } from '../shared/site-content.ts';
-import type { Management, OrderStatus } from '../shared/types.ts';
+import { MANAGEMENT, type OrderStatus, type ProductSummary, type Spec } from '../shared/types.ts';
 import { amount, flag, HttpError, integer, list, object, text } from '../validate.ts';
 import { removeUnusedUploads, storeImage } from './images.ts';
 
@@ -71,47 +73,60 @@ adminApi.get('/products/:id', async (c) => {
   return c.json(await loadProduct(c.env.DB, summary));
 });
 
-function readProduct(input: Record<string, unknown>, catalogue: Catalogue): ProductInput {
+interface ProductWrite {
+  columns: Record<string, string | number | null>;
+  slugBase: string;
+  categoryIds: number[];
+  images: string[];
+}
+
+/**
+ * Reads a Product into its database columns. When editing, `current` is the Product as it is now: price, List Price and stock
+ * that the Admin did not touch are left out, so saving a description cannot undo a stock change made by an Order meanwhile.
+ */
+function readProduct(input: Record<string, unknown>, catalogue: Catalogue, current?: ProductSummary): ProductWrite {
   const model = text(input.model, 'رقم الطراز', { max: 80, required: true });
-  const price = amount(input.price, 'السعر');
-  const listPrice = amount(input.listPrice, 'السعر قبل الخصم');
+  const kept = (key: 'price' | 'listPrice' | 'stock') => current !== undefined && input[key] === undefined;
+  const price = kept('price') ? current!.price : amount(input.price, 'السعر');
+  const listPrice = kept('listPrice') ? current!.listPrice : amount(input.listPrice, 'السعر قبل الخصم');
   checkListPrice(model, price, listPrice);
   const brandId = optional(input.brandId, (value) => integer(value, 'العلامة التجارية', { max: Number.MAX_SAFE_INTEGER }));
   if (brandId !== null && !catalogue.brands.some(({ id }) => id === brandId)) throw new HttpError(400, 'العلامة التجارية غير موجودة');
   const categoryIds = [...new Set(list(input.categoryIds, 'الأقسام', 100, (value) => integer(value, 'القسم', { max: Number.MAX_SAFE_INTEGER })))];
   if (categoryIds.some((id) => !catalogue.categories.some((category) => category.id === id))) throw new HttpError(400, 'أحد الأقسام غير موجود');
+  const images = list(input.images, 'الصور', 20, imagePath);
+  const specs = list(input.specs, 'المواصفات', 60, (item): Spec => {
+    const spec = object(item);
+    return { label: text(spec.label, 'اسم المواصفة', { max: 100, required: true }), value: text(spec.value, 'قيمة المواصفة', { max: 500, required: true }) };
+  });
   return {
-    model,
-    nameAr: optional(input.nameAr, (value) => text(value, 'الاسم بالعربية', { max: 300 })) || null,
-    nameEn: text(input.nameEn, 'الاسم بالإنجليزية', { max: 300, required: true }),
-    brandId,
-    price,
-    listPrice,
-    stock: stockOf(input.stock),
-    lowStockAt: integer(input.lowStockAt, 'حد التنبيه'),
-    ports: optional(input.ports, (value) => integer(value, 'عدد المنافذ', { min: 1, max: 1000 })),
-    poe: flag(input.poe, 'PoE'),
-    management: optional(input.management, (value) => {
-      if (value !== 'unmanaged' && value !== 'smart' && value !== 'managed') throw new HttpError(400, 'نوع الإدارة غير معروف');
-      return value satisfies Management;
-    }),
-    hidden: flag(input.hidden, 'الظهور'),
-    featured: flag(input.featured, 'مميز'),
+    slugBase: model,
     categoryIds,
-    images: list(input.images, 'الصور', 20, imagePath),
-    specs: list(input.specs, 'المواصفات', 60, (item) => {
-      const spec = object(item);
-      return { label: text(spec.label, 'اسم المواصفة', { max: 100, required: true }), value: text(spec.value, 'قيمة المواصفة', { max: 500, required: true }) };
-    }),
-    description: cleanHtml(text(input.description, 'الوصف', { max: 60_000 })),
+    images,
+    columns: {
+      model,
+      name_ar: optional(input.nameAr, (value) => text(value, 'الاسم بالعربية', { max: 300 })) || null,
+      name_en: text(input.nameEn, 'الاسم بالإنجليزية', { max: 300, required: true }),
+      brand_id: brandId,
+      ...(!kept('price') && { price }),
+      ...(!kept('listPrice') && { list_price: listPrice }),
+      ...(!kept('stock') && { stock: stockOf(input.stock) }),
+      low_stock_at: integer(input.lowStockAt, 'حد التنبيه'),
+      ports: optional(input.ports, (value) => integer(value, 'عدد المنافذ', { min: 1, max: 1000 })),
+      poe: Number(flag(input.poe, 'PoE')),
+      management: optional(input.management, (value) => {
+        const known = MANAGEMENT.find((management) => management === value);
+        if (!known) throw new HttpError(400, 'نوع الإدارة غير معروف');
+        return known;
+      }),
+      hidden: Number(flag(input.hidden, 'الظهور')),
+      featured: Number(flag(input.featured, 'مميز')),
+      images: JSON.stringify(images),
+      specs: JSON.stringify(specs),
+      description: cleanHtml(text(input.description, 'الوصف', { max: 60_000 })),
+    },
   };
 }
-
-const COLUMNS = ['model', 'name_ar', 'name_en', 'brand_id', 'price', 'list_price', 'stock', 'low_stock_at', 'ports', 'poe', 'management', 'hidden', 'featured', 'images', 'specs', 'description'];
-const values = (product: ProductInput) => [
-  product.model, product.nameAr, product.nameEn, product.brandId, product.price, product.listPrice, product.stock, product.lowStockAt, product.ports,
-  Number(product.poe), product.management, Number(product.hidden), Number(product.featured), JSON.stringify(product.images), JSON.stringify(product.specs), product.description,
-];
 
 const linkCategories = (db: D1Database, slug: string, categoryIds: number[]) => [
   db.prepare('DELETE FROM product_categories WHERE product_id = (SELECT id FROM products WHERE slug = ?)').bind(slug),
@@ -121,7 +136,7 @@ const linkCategories = (db: D1Database, slug: string, categoryIds: number[]) => 
 ];
 
 function freeSlug(name: string, taken: Iterable<{ slug: string }>): string {
-  const base = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'item';
+  const base = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'product';
   const used = new Set([...taken].map(({ slug }) => slug));
   let slug = base;
   for (let number = 2; used.has(slug); number++) slug = `${base}-${number}`;
@@ -131,11 +146,11 @@ function freeSlug(name: string, taken: Iterable<{ slug: string }>): string {
 adminApi.post('/products', async (c) => {
   const catalogue = await loadCatalogue(c.env.DB);
   const product = readProduct(await body(c), catalogue);
-  const slug = freeSlug(product.model, catalogue.products);
+  const slug = freeSlug(product.slugBase, catalogue.products);
   await writeCatalogue(c.env.DB, [
     c.env.DB
-      .prepare(`INSERT INTO products (slug, created_at, ${COLUMNS.join()}) VALUES (?, ?, ${COLUMNS.map(() => '?').join()})`)
-      .bind(slug, new Date().toISOString(), ...values(product)),
+      .prepare(`INSERT INTO products (slug, created_at, ${Object.keys(product.columns).join()}) VALUES (?, ?, ${Object.keys(product.columns).map(() => '?').join()})`)
+      .bind(slug, new Date().toISOString(), ...Object.values(product.columns)),
     ...linkCategories(c.env.DB, slug, product.categoryIds),
   ]);
   const id = await c.env.DB.prepare('SELECT id FROM products WHERE slug = ?').bind(slug).first<number>('id');
@@ -146,11 +161,11 @@ adminApi.put('/products/:id', async (c) => {
   const catalogue = await loadCatalogue(c.env.DB);
   const current = catalogue.products.find(({ id }) => id === idOf(c));
   if (!current) throw new HttpError(404, 'لم نجد هذا المنتج');
-  const product = readProduct(await body(c), catalogue);
+  const product = readProduct(await body(c), catalogue, current);
   const { images } = await loadProduct(c.env.DB, current);
   // The address stays the same when the Model changes, so shared links and search results keep working.
   await writeCatalogue(c.env.DB, [
-    c.env.DB.prepare(`UPDATE products SET ${COLUMNS.map((column) => `${column} = ?`).join()} WHERE id = ?`).bind(...values(product), current.id),
+    c.env.DB.prepare(`UPDATE products SET ${Object.keys(product.columns).map((column) => `${column} = ?`).join()} WHERE id = ?`).bind(...Object.values(product.columns), current.id),
     ...linkCategories(c.env.DB, current.slug, product.categoryIds),
   ]);
   await removeUnusedUploads(c.env, images.filter((image) => !product.images.includes(image)));
@@ -211,9 +226,10 @@ adminApi.put('/categories/:id', async (c) => {
 
 adminApi.delete('/categories/:id', async (c) => {
   const id = idOf(c);
-  const { products } = await loadCatalogue(c.env.DB);
+  const { products, categories } = await loadCatalogue(c.env.DB);
   if (products.some(({ categoryIds }) => categoryIds.includes(id))) throw new HttpError(409, 'القسم فيه منتجات. انقلها إلى قسم آخر أولًا، أو أخفِ القسم');
   await writeCatalogue(c.env.DB, [c.env.DB.prepare('DELETE FROM categories WHERE id = ?').bind(id)]);
+  await removeUnusedUploads(c.env, categories.flatMap((category) => (category.id === id && category.image) || []));
   return c.body(null, 204);
 });
 
@@ -267,11 +283,11 @@ adminApi.put('/content', async (c) => {
     return value;
   };
   const whatsapp = westernDigits(line('whatsapp', 'رقم واتساب', 20, true)).replace(/[\s-]/g, '');
-  if (!/^01[0125]\d{8}$/.test(whatsapp)) throw new HttpError(400, 'رقم واتساب: اكتب رقم هاتف محمول مصري من 11 رقمًا، مثل 01012345678');
+  if (!isEgyptianMobile(whatsapp)) throw new HttpError(400, 'رقم واتساب: اكتب رقم هاتف محمول مصري من 11 رقمًا، مثل 01012345678');
   const content: SiteContent = {
     homeTitle: both('homeTitle', 'عنوان الصفحة الرئيسية', 120),
     homeText: both('homeText', 'نص الصفحة الرئيسية'),
-    showcase: list(input.showcase, 'منتجات الراك', 6, (value) => integer(value, 'المنتج', { max: Number.MAX_SAFE_INTEGER })),
+    showcase: list(input.showcase, 'منتجات الراك', MAX_SHOWCASE, (value) => integer(value, 'المنتج', { max: Number.MAX_SAFE_INTEGER })),
     priceNotice: both('priceNotice', 'تنبيه الأسعار'),
     whatsapp,
     mobile: line('mobile', 'الهاتف المحمول الإضافي', 30),

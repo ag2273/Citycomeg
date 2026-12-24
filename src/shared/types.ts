@@ -1,4 +1,5 @@
-export type Management = 'unmanaged' | 'smart' | 'managed';
+export const MANAGEMENT = ['unmanaged', 'smart', 'managed'] as const;
+export type Management = (typeof MANAGEMENT)[number];
 
 export interface Spec {
   label: string;
@@ -18,6 +19,9 @@ export interface Category {
   image: string | null;
   hidden: boolean;
 }
+
+/** Few enough left to warn about. A sold-out Product is not "low". */
+export const isLowStock = ({ stock, lowStockAt }: Pick<ProductSummary, 'stock' | 'lowStockAt'>): boolean => stock !== null && stock > 0 && stock <= lowStockAt;
 
 /** What lists and cards need. The long texts are only read for a Product's own page. */
 export interface ProductSummary {

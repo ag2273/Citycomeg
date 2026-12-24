@@ -49,6 +49,7 @@ describe('browsing', () => {
     expect(await models('/shop?brand=1&available=1')).toEqual(['DGS-F1024']);
     expect(await models('/shop?sale=1')).toEqual(['TL-SG3452P']);
     expect(await models('/shop?min=1000&max=12,000')).toEqual(['DGS-F1024', 'ER7206']);
+    expect(await models(`/shop?min=${encodeURIComponent('١٠٠٠')}&max=${encodeURIComponent('١٢٠٠٠')}`)).toEqual(['DGS-F1024', 'ER7206']);
   });
 
   it('sorts by price with Price on Request last both ways', async () => {
@@ -94,6 +95,13 @@ describe('addresses', () => {
     ['/product/dgs-f1024/', '/product/dgs-f1024'],
     ['/en/shop/?q=a', '/en/shop?q=a'],
     ['/product-category/wireless/routers', '/product-category/routers'],
+    ['/product/dgs%e2%80%91f1024/', '/product/dgs%e2%80%91f1024'],
+    ['/product/dgs%E2%80%91f1024', '/product/dgs-f1024'],
+    ['/product-category/routers/old-empty-part', '/product-category/routers'],
+    ['/product-category/switches/page/2/', '/product-category/switches/page/2'],
+    ['/product-category/switches/page/2', '/product-category/switches?page=2'],
+    ['/en/shop/page/3', '/en/shop?page=3'],
+    ['/?s=dgs+f1024&post_type=product', '/shop?q=dgs%20f1024'],
     ['/checkout', '/cart'],
     ['/refund_returns', '/contact-us'],
     ['//evil.example/', '/evil.example'],

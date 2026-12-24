@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { ProductInput } from '../../shared/admin-types.ts';
-import { money } from '../../shared/format.ts';
+import { money, readNumber } from '../../shared/format.ts';
+import { MANAGEMENT_NAMES } from '../../shared/i18n.ts';
 import { SPEC_LABELS } from '../../shared/spec-labels.ts';
-import { readNumber } from '../../shared/spreadsheet.ts';
-import type { Management, Product } from '../../shared/types.ts';
+import { MANAGEMENT, type Management, type Product } from '../../shared/types.ts';
 import { Icon, ModelTag, ProductCard } from '../../shared/ui.tsx';
 import { server } from './api.ts';
 import type { ViewProps } from './main.tsx';
-import { Button, Confirm, Field, ImagePicker, messageOf, PageHead, RichText, Switch } from './parts.tsx';
+import { Button, Confirm, Field, ImagePicker, messageOf, moved, PageHead, RichText, Switch } from './parts.tsx';
 import { unsaved } from './unsaved.ts';
 
 /** Numbers stay as typed until saving. */
@@ -30,18 +30,19 @@ const toDraft = (product: Product): Draft => ({
   hidden: product.hidden, featured: product.featured, categoryIds: product.categoryIds, images: product.images, specs: product.specs, description: product.description,
 });
 
-function toInput(draft: Draft): ProductInput {
+function toInput(draft: Draft, initial: Draft, isNew: boolean): ProductInput {
   const number = (text: string, label: string) => {
     if (!text.trim()) return null;
     const value = readNumber(text);
     if (Number.isNaN(value)) throw new Error(`${label}: اكتب رقمًا`);
     return value;
   };
+  const { price, listPrice, stock, ...rest } = draft;
   return {
-    ...draft,
-    price: number(draft.price, 'السعر'),
-    listPrice: number(draft.listPrice, 'السعر قبل الخصم'),
-    stock: number(draft.stock, 'الكمية'),
+    ...rest,
+    ...((isNew || price !== initial.price) && { price: number(price, 'السعر') }),
+    ...((isNew || listPrice !== initial.listPrice) && { listPrice: number(listPrice, 'السعر قبل الخصم') }),
+    ...((isNew || stock !== initial.stock) && { stock: number(stock, 'الكمية') }),
     lowStockAt: number(draft.lowStockAt, 'حد التنبيه') ?? 0,
     ports: number(draft.ports, 'عدد المنافذ'),
     specs: draft.specs.filter((spec) => spec.label.trim() || spec.value.trim()),
@@ -61,6 +62,7 @@ export function ProductEditor({ id, ...view }: ViewProps & { id: number | null }
 }
 
 function Editor({ catalogue, reload, notify, id, slug, initial }: ViewProps & { id: number | null; slug: string; initial: Draft }) {
+  const [saved, setSaved] = useState(initial);
   const [draft, setDraft] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -75,11 +77,12 @@ function Editor({ catalogue, reload, notify, id, slug, initial }: ViewProps & { 
   const save = async () => {
     setSaving(true);
     try {
-      const saved = await server.saveProduct(id, toInput(draft));
+      const result = await server.saveProduct(id, toInput(draft, saved, id === null));
+      setSaved(draft);
       unsaved.any = false;
       await reload();
       notify('حُفظ المنتج وظهر في الموقع');
-      if (id === null) location.hash = `#/products/${saved.id}`;
+      if (id === null) location.hash = `#/products/${result.id}`;
     } catch (error) {
       notify(messageOf(error), 'problem');
     }
@@ -95,11 +98,6 @@ function Editor({ catalogue, reload, notify, id, slug, initial }: ViewProps & { 
     } catch (error) {
       notify(messageOf(error), 'problem');
     }
-  };
-  const moveImage = (from: number, to: number) => {
-    const images = [...draft.images];
-    images.splice(to, 0, ...images.splice(from, 1));
-    set({ images });
   };
 
   const preview = useMemo(() => {
@@ -140,7 +138,7 @@ function Editor({ catalogue, reload, notify, id, slug, initial }: ViewProps & { 
               {draft.images.map((image, index) => (
                 <div key={image}>
                   <img src={image} alt={`صورة ${index + 1}`} />
-                  {index === 0 ? <span>الصورة الرئيسية</span> : <button type="button" onClick={() => moveImage(index, 0)}>اجعلها الرئيسية</button>}
+                  {index === 0 ? <span>الصورة الرئيسية</span> : <button type="button" onClick={() => set({ images: moved(draft.images, index, 0) })}>اجعلها الرئيسية</button>}
                   <button type="button" class="icon-button" aria-label={`حذف الصورة ${index + 1}`} onClick={() => set({ images: draft.images.filter((other) => other !== image) })}><Icon name="close" size={18} /></button>
                 </div>
               ))}
@@ -194,7 +192,7 @@ function Editor({ catalogue, reload, notify, id, slug, initial }: ViewProps & { 
               {field('ports', 'عدد المنافذ', { dir: 'ltr', placeholder: 'بدون', numeric: true })}
               <label class="field"><span>الإدارة</span>
                 <select value={draft.management ?? ''} onChange={(event) => set({ management: (event.currentTarget.value || null) as Management | null })}>
-                  <option value="">بدون</option><option value="unmanaged">Unmanaged</option><option value="smart">Smart</option><option value="managed">Managed</option>
+                  <option value="">بدون</option>{MANAGEMENT.map((value) => <option value={value}>{MANAGEMENT_NAMES[value]}</option>)}
                 </select>
               </label>
             </div>

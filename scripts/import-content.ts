@@ -7,7 +7,7 @@
  * Loading the SQL REPLACES all Products, Categories and Brands, so only use it before launch.
  * Orders, site texts and pages that already exist are kept.
  */
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { copyFile, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { cleanHtml } from '../src/shared/clean-html.ts';
@@ -53,7 +53,6 @@ const categories = sourceCategories
 const brands = [...new Set(products.map((product) => product.brand).filter((brand) => brand !== null))].sort();
 
 // ---------- images ----------
-rmSync('public/media', { recursive: true, force: true });
 const copied = new Map<string, string>();
 for (const { source, path } of products.flatMap((product) => product.images)) {
   const earlier = copied.get(path);
@@ -62,7 +61,8 @@ for (const { source, path } of products.flatMap((product) => product.images)) {
   copied.set(path, source);
   mkdirSync(dirname(join('public', path)), { recursive: true });
 }
-// The source may sit on a slow network drive, so copy many at a time.
+for (const file of globSync('public/media/**/*.*')) if (!copied.has(`/${file.slice('public/'.length)}`)) rmSync(file);
+// The source may sit on a slow network drive, so copy many at a time and skip what is already here.
 const queue = [...copied];
 await Promise.all(
   Array.from({ length: 32 }, async () => {

@@ -4,8 +4,8 @@ import { renderToString } from 'preact-render-to-string';
 import { readChoices, visibleCategories } from '../browse.ts';
 import { loadCatalogue, loadProduct } from '../catalogue.ts';
 import type { Env } from '../env.ts';
-import type { Lang } from '../shared/i18n.ts';
-import { href } from '../shared/i18n.ts';
+import { href, langOf } from '../shared/i18n.ts';
+import { plainSlug } from '../shared/slug.ts';
 import type { PageContext } from './layout.tsx';
 import { CartPage, CategoriesPage, HomePage, ListingPage, NotFoundPage, ProductPage, TextPage } from './pages.tsx';
 
@@ -13,11 +13,9 @@ type StoreContext = Context<{ Bindings: Env }>;
 
 export const storefront = new Hono<{ Bindings: Env }>();
 
-const langOf = (c: StoreContext): Lang => (/^\/en(?:\/|$)/.test(c.req.path) ? 'en' : 'ar');
-
 async function pageContext(c: StoreContext): Promise<PageContext> {
   const url = new URL(c.req.url);
-  const lang = langOf(c);
+  const lang = langOf(c.req.path);
   return {
     lang,
     catalogue: await loadCatalogue(c.env.DB),
@@ -34,16 +32,23 @@ const page = (c: StoreContext, content: ComponentChild, status: 200 | 404 = 200)
 export const notFound = async (c: StoreContext) => page(c, <NotFoundPage {...await pageContext(c)} />, 404);
 
 for (const prefix of ['', '/en']) {
-  storefront.get(prefix || '/', async (c) => page(c, <HomePage {...await pageContext(c)} />));
+  // Listing pages of the old shop: /shop/page/2
+  storefront.get(`${prefix}/:list{.+}/page/:number{[0-9]+}`, (c) => c.redirect(`${prefix}/${c.req.param('list')}?page=${c.req.param('number')}`, 301));
+  storefront.get(prefix || '/', async (c) => {
+    const oldSearch = c.req.query('s');
+    if (oldSearch) return c.redirect(`${prefix}/shop?q=${encodeURIComponent(oldSearch)}`, 301);
+    return page(c, <HomePage {...await pageContext(c)} />);
+  });
   storefront.get(`${prefix}/categories`, async (c) => page(c, <CategoriesPage {...await pageContext(c)} />));
   storefront.get(`${prefix}/cart`, async (c) => page(c, <CartPage {...await pageContext(c)} />));
   storefront.get(`${prefix}/shop`, async (c) => page(c, <ListingPage {...await pageContext(c)} choices={readChoices(new URL(c.req.url).searchParams)} />));
 
-  // The old shop nested some Categories, as in /product-category/wireless/access-point. The last part names the Category.
+  // The old shop nested some Categories, as in /product-category/wireless/access-point. The last part that names a Category wins.
   storefront.get(`${prefix}/product-category/:path{.+}`, async (c) => {
     const context = await pageContext(c);
     const parts = c.req.param('path').split('/');
-    const category = visibleCategories(context.catalogue).find(({ slug }) => slug === parts.at(-1));
+    const categories = new Map(visibleCategories(context.catalogue).map((category) => [category.slug, category]));
+    const category = categories.get(parts.findLast((part) => categories.has(part)) ?? '');
     if (!category) return notFound(c);
     if (parts.length > 1) return c.redirect(href(context.lang, `/product-category/${category.slug}`), 301);
     return page(c, <ListingPage {...context} category={category} choices={readChoices(new URL(c.req.url).searchParams)} />);
@@ -51,8 +56,10 @@ for (const prefix of ['', '/en']) {
 
   storefront.get(`${prefix}/product/:slug`, async (c) => {
     const context = await pageContext(c);
-    const summary = context.catalogue.visible.find(({ slug }) => slug === c.req.param('slug'));
+    const asked = c.req.param('slug');
+    const summary = context.catalogue.visible.find(({ slug }) => slug === plainSlug(asked));
     if (!summary) return notFound(c);
+    if (summary.slug !== asked) return c.redirect(href(context.lang, `/product/${summary.slug}`), 301);
     return page(c, <ProductPage {...context} product={await loadProduct(c.env.DB, summary)} />);
   });
 

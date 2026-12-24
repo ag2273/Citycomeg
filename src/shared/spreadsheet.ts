@@ -1,33 +1,35 @@
 import type { ProductChange } from './admin-types.ts';
-import { westernDigits } from './format.ts';
+import { readNumber } from './format.ts';
 import type { ProductSummary } from './types.ts';
 
 export type Cell = string | number | boolean | Date | null | undefined;
 
 /** Words that stand for an empty value, because a blank cell means "leave it as it is". */
-export const ON_REQUEST = 'عند الطلب';
-export const NO_DISCOUNT = 'بدون';
-export const UNTRACKED = 'غير محددة';
-export const HEADERS = ['الطراز', 'الاسم', 'السعر', 'قبل الخصم', 'الكمية'] as const;
+const ON_REQUEST = 'عند الطلب';
+const NO_DISCOUNT = 'بدون';
+const UNTRACKED = 'غير محددة';
+export const HEADERS = ['الطراز', 'الاسم', 'السعر', 'قبل الخصم', 'الكمية', 'رقم المنتج'] as const;
 
 const COLUMNS = {
   model: /^(?:رقم )?الطراز$|^model/i,
   price: /^السعر$|^price$/i,
   listPrice: /^(?:السعر )?قبل الخصم$|^list ?price$|^regular ?price$/i,
   stock: /^الكمية$|^(?:quantity|qty|stock)$/i,
+  /** Tells apart Products that share a Model, such as packs of two and three. */
+  id: /^رقم المنتج$/,
 };
 type Column = keyof typeof COLUMNS;
 
 export interface SheetReading {
   changes: ProductChange[];
-  /** Rows whose Model is not in the shop, or is used by several Products. */
+  /** Rows whose Model is not in the shop, or is used by several Products and the row does not say which. */
   unmatched: string[];
   /** Cells that could not be read, as "Model: value". */
   invalid: string[];
 }
 
 export const exportRow = (product: ProductSummary): (string | number)[] => [
-  product.model, product.nameEn, product.price ?? ON_REQUEST, product.listPrice ?? NO_DISCOUNT, product.stock ?? UNTRACKED,
+  product.model, product.nameEn, product.price ?? ON_REQUEST, product.listPrice ?? NO_DISCOUNT, product.stock ?? UNTRACKED, product.id,
 ];
 
 /** Compares a price sheet with the shop and returns only what differs. Returns null when it has no Model column. */
@@ -45,7 +47,9 @@ export function readSheet(rows: Cell[][], products: ProductSummary[]): SheetRead
   for (const row of rows.slice(headerAt + 1)) {
     const model = wanted(row[columns.model]);
     if (!model) continue;
-    const matches = byModel.get(key(model)) ?? [];
+    const id = columns.id < 0 ? NaN : Number(wanted(row[columns.id]));
+    const sameModel = byModel.get(key(model)) ?? [];
+    const matches = sameModel.length > 1 ? sameModel.filter((product) => product.id === id) : sameModel;
     if (matches.length !== 1) {
       reading.unmatched.push(model);
       continue;
@@ -67,9 +71,3 @@ export function readSheet(rows: Cell[][], products: ProductSummary[]): SheetRead
 }
 
 const key = (model: string) => model.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
-
-/** "28,500 ج.م" or "٢٨٥٠٠" -> 28500. NaN when it is not one number. */
-export function readNumber(text: string): number {
-  const plain = westernDigits(text).replace(/ج\.?\s*م\.?|EGP|[,٬\s]/gi, '').replace('٫', '.');
-  return /^\d+(?:\.\d+)?$/.test(plain) ? Number(plain) : NaN;
-}

@@ -32,7 +32,10 @@ export function Layout({ lang, catalogue, origin, path, title, description, imag
   const { content } = catalogue;
   const nav = visibleCategories(catalogue).slice(0, NAV_CATEGORIES);
   const other: Lang = lang === 'ar' ? 'en' : 'ar';
-  const canonicalPath = path.split('?')[0]!;
+  // Later pages of a list are pages of their own; any other parameter only changes how a page is shown.
+  const [plainPath, parameters] = path.split('?');
+  const number = Number(new URLSearchParams(parameters).get('page'));
+  const canonicalPath = plainPath + (number > 1 ? `?page=${number}` : '');
   return (
     <html lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
       <head>
@@ -128,7 +131,7 @@ export function Layout({ lang, catalogue, origin, path, title, description, imag
             </div>
           </div>
         </footer>
-        <div class="toast" role="status" data-toast data-added={t.added} data-view={t.viewCart} data-cart={href(lang, '/cart')} hidden />
+        <div class="toast" role="status" data-toast data-added={t.added} data-full={t.cartFull} data-view={t.viewCart} data-cart={href(lang, '/cart')} hidden />
       </body>
     </html>
   );

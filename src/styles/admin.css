@@ -185,3 +185,4 @@
   .order-list td:nth-child(4) { grid-column: 3; grid-row: 2; }
   .order-list td:nth-child(5) { grid-column: 3; grid-row: 1; justify-self: end; }
 }
+.was { display: block; font-size: 13px; color: var(--muted); margin-top: 3px; }

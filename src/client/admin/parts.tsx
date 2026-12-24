@@ -9,6 +9,13 @@ export interface Notify {
 
 export const messageOf = (error: unknown): string => (error instanceof Error ? error.message : 'حدث خطأ غير متوقع، أعد المحاولة');
 
+/** The same list with one entry moved to another place. */
+export function moved<T>(entries: T[], from: number, to: number): T[] {
+  const result = [...entries];
+  result.splice(to, 0, ...result.splice(from, 1));
+  return result;
+}
+
 export function PageHead({ title, note, children }: { title: ComponentChildren; note?: string; children?: ComponentChildren }) {
   return (
     <div class="page-head">
@@ -43,7 +50,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => dialog.current!.showModal(), []);
   return (
-    <dialog ref={dialog} class="dialog" aria-label={title} onClose={onClose}>
+    <dialog ref={dialog} class="dialog" aria-label={title} onCancel={(event) => { event.preventDefault(); onClose(); }}>
       <div class="dialog-head"><h2>{title}</h2><button type="button" class="icon-button" aria-label="إغلاق" onClick={onClose}><Icon name="close" /></button></div>
       {children}
     </dialog>

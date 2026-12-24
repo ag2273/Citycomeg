@@ -5,6 +5,7 @@ import { secureHeaders } from 'hono/secure-headers';
 import { admin } from './admin/routes.tsx';
 import { api } from './api.ts';
 import type { Env } from './env.ts';
+import { langOf, texts } from './shared/i18n.ts';
 import { notFound, storefront } from './storefront/routes.tsx';
 import { HttpError } from './validate.ts';
 
@@ -57,7 +58,9 @@ app.onError((error, c) => {
   if (error instanceof HTTPException) return c.json({ message: error.message }, error.status);
   console.error(error);
   if (/^\/(?:api|admin)\//.test(c.req.path)) return c.json({ message: 'حدث خطأ غير متوقع، أعد المحاولة' }, 500);
-  return c.html('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>حدث خطأ غير متوقع</title><p>حدث خطأ غير متوقع. أعد المحاولة بعد قليل.</p></html>', 500);
+  const lang = langOf(c.req.path);
+  const { errorTitle, errorText } = texts(lang);
+  return c.html(`<!doctype html><html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}"><meta charset="utf-8"><title>${errorTitle}</title><h1>${errorTitle}</h1><p>${errorText}</p></html>`, 500);
 });
 
 export default app;

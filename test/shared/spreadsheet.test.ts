@@ -8,7 +8,7 @@ const PRODUCTS = [product(1, 'DGS-F1024', 4999, null, 15), product(2, 'TL-SG3452
 
 describe('price sheet', () => {
   it('changes nothing when an exported sheet comes back untouched', () => {
-    expect(readSheet([[...HEADERS], ...PRODUCTS.slice(0, 3).map(exportRow)], PRODUCTS)).toEqual({ changes: [], unmatched: [], invalid: [] });
+    expect(readSheet([[...HEADERS], ...PRODUCTS.map(exportRow)], PRODUCTS)).toEqual({ changes: [], unmatched: [], invalid: [] });
   });
 
   it('reads new values, leaves blank cells alone and understands the words for empty', () => {
@@ -20,6 +20,10 @@ describe('price sheet', () => {
       ['FS6622', '', 'عند الطلب', null, 4],
     ];
     expect(readSheet(rows, PRODUCTS)!.changes).toEqual([{ id: 1, price: 5250 }, { id: 2, listPrice: null, stock: 0 }, { id: 3, stock: 4 }]);
+  });
+
+  it('tells Products with the same Model apart by their number', () => {
+    expect(readSheet([['الطراز', 'السعر', 'رقم المنتج'], ['Twin', 20, 5]], PRODUCTS)!.changes).toEqual([{ id: 5, price: 20 }]);
   });
 
   it('reports what it could not match or read instead of guessing', () => {

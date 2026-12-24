@@ -1,15 +1,15 @@
 import { useState } from 'preact/hooks';
 import type { TextPageInput } from '../../shared/admin-types.ts';
+import { MAX_SHOWCASE } from '../../shared/limits.ts';
 import { searchProducts } from '../../shared/search.ts';
 import type { SiteContent } from '../../shared/site-content.ts';
 import { Icon, ModelTag } from '../../shared/ui.tsx';
 import { server } from './api.ts';
 import type { ViewProps } from './main.tsx';
-import { Button, Dialog, Field, messageOf, PageHead, RichText } from './parts.tsx';
+import { Button, Dialog, Field, messageOf, moved, PageHead, RichText } from './parts.tsx';
 import { unsaved } from './unsaved.ts';
 
 const PAGES = [['about-us', 'من نحن'], ['faq', 'الأسئلة الشائعة'], ['contact-us', 'تواصل معنا']] as const;
-const MAX_SHOWCASE = 6;
 
 type Key<T> = { [K in keyof SiteContent]: SiteContent[K] extends T ? K : never }[keyof SiteContent];
 
@@ -28,9 +28,7 @@ export function ContentView({ catalogue, reload, notify }: ViewProps) {
     </>
   );
   const move = (from: number, to: number) => {
-    const showcase = [...draft.showcase];
-    showcase.splice(to, 0, ...showcase.splice(from, 1));
-    set({ showcase });
+    set({ showcase: moved(draft.showcase, from, to) });
   };
   const suggestions = query.trim() ? searchProducts(catalogue.products.filter(({ id, hidden }) => !hidden && !draft.showcase.includes(id)), query).slice(0, 6) : [];
 
@@ -107,6 +105,7 @@ export function ContentView({ catalogue, reload, notify }: ViewProps) {
 function TextPageDialog({ slug, content, notify, onClose }: { slug: string; content: TextPageInput; notify: ViewProps['notify']; onClose: () => void }) {
   const [draft, setDraft] = useState(content);
   const set = (change: Partial<TextPageInput>) => setDraft((current) => ({ ...current, ...change }));
+  const close = () => { if (draft === content || confirm('لم تُحفظ تعديلات الصفحة. هل تريد إغلاقها دون حفظ؟')) onClose(); };
   const save = async (event: Event) => {
     event.preventDefault();
     try {
@@ -118,13 +117,13 @@ function TextPageDialog({ slug, content, notify, onClose }: { slug: string; cont
     }
   };
   return (
-    <Dialog title={content.titleAr} onClose={onClose}>
+    <Dialog title={content.titleAr} onClose={close}>
       <form class="stack" onSubmit={save}>
         <Field label="العنوان" value={draft.titleAr} onInput={(titleAr) => set({ titleAr })} />
         <RichText label="النص" dir="rtl" html={content.bodyAr} onChange={(bodyAr) => set({ bodyAr })} />
         <Field label="العنوان (بالإنجليزية)" dir="ltr" value={draft.titleEn} onInput={(titleEn) => set({ titleEn })} />
         <RichText label="النص (بالإنجليزية)" dir="ltr" html={content.bodyEn} onChange={(bodyEn) => set({ bodyEn })} />
-        <div class="actions"><Button look="blue" type="submit">حفظ ونشر</Button><Button onClick={onClose}>إلغاء</Button></div>
+        <div class="actions"><Button look="blue" type="submit">حفظ ونشر</Button><Button onClick={close}>إلغاء</Button></div>
       </form>
     </Dialog>
   );
