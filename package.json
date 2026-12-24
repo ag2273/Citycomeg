@@ -1,0 +1,34 @@
+{
+  "name": "citycomeg",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-client.mjs",
+    "dev": "npm run build && wrangler dev",
+    "typecheck": "npm run -s build && tsc --noEmit",
+    "test": "npm run build && vitest run",
+    "import": "node scripts/import-content.ts",
+    "db:local": "wrangler d1 migrations apply citycomeg --local && wrangler d1 execute citycomeg --local --file seed/catalogue.sql",
+    "db:remote": "wrangler d1 migrations apply citycomeg --remote && wrangler d1 execute citycomeg --remote --file seed/catalogue.sql",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "hono": "^5.0.5",
+    "preact": "^11.3.0",
+    "preact-render-to-string": "^6.8.4",
+    "read-excel-file": "^9.3.32",
+    "write-excel-file": "^4.1.23"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@fontsource/alexandria": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  }
+}
