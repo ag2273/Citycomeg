@@ -60,7 +60,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .slide { transition: opacity .45s, visibility .45s; }
   .brand-strip > div { animation: brands calc(var(--brands) * 3s) linear infinite; }
-  .brand-strip:hover > div, .brand-strip:focus-within > div, .slide[inert] .brand-strip > div { animation-play-state: paused; }
+  .brand-strip:hover > div, .brand-strip:focus-within > div, .slide[inert] .brand-strip > div, .paused .brand-strip > div { animation-play-state: paused; }
 }
 @media (prefers-reduced-motion: reduce) {
   .brand-strip { overflow-x: auto; }
@@ -68,10 +68,14 @@
 }
 @keyframes brands { to { transform: translateX(-50%); } }
 
-.dots { position: absolute; inset-block-end: 10px; inset-inline: 0; margin-inline: auto; width: fit-content; display: flex; background: none; }
-.dots button { width: 32px; height: 44px; border: 0; background: none; padding: 0; display: grid; place-items: center; }
-.dots button::before { content: ''; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--text); }
-.dots [aria-pressed='true']::before { background: var(--text); }
+.banner-controls { position: absolute; inset-block-end: 10px; inset-inline: 0; margin-inline: auto; width: fit-content; display: flex; align-items: center; background: none; color: var(--text); }
+.banner-controls button { height: 44px; border: 0; background: none; padding: 0; display: grid; place-items: center; }
+.dot { width: 32px; }
+.dot::before { content: ''; width: 11px; height: 11px; border-radius: 50%; border: 2px solid currentColor; }
+.dot[aria-pressed='true']::before { background: currentColor; }
+.banner-toggle { width: 44px; }
+.banner-toggle .icon { grid-area: 1 / 1; width: 30px; height: 30px; padding: 3px; border: 2px solid currentColor; border-radius: 50%; }
+.banner:not(.paused) .banner-toggle .icon:last-child, .banner.paused .banner-toggle .icon:first-child { display: none; }
 
 .slide-offers { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 14px 28px; }
 .slide-offers > .slide-text { grid-column: 1 / -1; }

@@ -242,7 +242,7 @@ describe('site content', () => {
     const banner = { seconds: 10, slides: [{ ...newest!, products: [3, 1], title: { ar: 'اخترنا لك', en: 'Our picks' } }, { ...picture!, link: '/product-category/racks' }, { ...offers!, hidden: true }] };
     expect((await asAdmin('PUT', '/content', { ...content, banner })).status).toBe(204);
     const html = await read('/');
-    const shown = html.slice(html.indexOf('data-banner="10"'), html.indexOf('data-dots'));
+    const shown = html.slice(html.indexOf('data-banner="10"'), html.indexOf('data-controls'));
     expect(shown).toContain('<h1>اخترنا لك</h1>');
     expect(shown.indexOf('/product/er7206')).toBeLessThan(shown.indexOf('/product/dgs-f1024'));
     expect(shown).not.toContain('/product/tl-sg3452p');

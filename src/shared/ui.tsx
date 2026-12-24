@@ -22,6 +22,8 @@ const ICONS = {
   image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4',
   up: 'm6 15 6-6 6 6',
   down: 'm6 9 6 6 6-6',
+  pause: 'M9 6v12M15 6v12',
+  play: 'm8 5 11 7-11 7V5Z',
   filter: 'M4 7h16M7 12h10M10 17h4',
   exit: 'M10 4H4v16h6M9 12h11M16 8l4 4-4 4',
 } as const;

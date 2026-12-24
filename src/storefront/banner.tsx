@@ -54,8 +54,9 @@ export function Banner({ lang, catalogue }: { lang: Lang; catalogue: Catalogue }
         })}
       </div>
       {slides.length > 1 && (
-        <div class={`dots on-${slides[0]!.slide.color}`} data-dots>
-          {slides.map(({ slide }, index) => <button type="button" aria-label={slide.label[lang]} aria-pressed={index === 0} />)}
+        <div class={`banner-controls on-${slides[0]!.slide.color}`} data-controls>
+          <button type="button" class="banner-toggle" data-toggle data-pause={texts(lang).pauseBanner} data-play={texts(lang).playBanner} aria-label={texts(lang).pauseBanner}><Icon name="pause" size={18} /><Icon name="play" size={18} /></button>
+          {slides.map(({ slide }, index) => <button type="button" class="dot" data-dot aria-label={slide.label[lang]} aria-pressed={index === 0} />)}
         </div>
       )}
     </section>

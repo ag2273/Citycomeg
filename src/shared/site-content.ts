@@ -33,7 +33,7 @@ export interface Banner {
 
 /** What the home page shows until an Admin saves a Banner. */
 export const STARTING_BANNER: Banner = {
-  seconds: 7,
+  seconds: 5,
   slides: [
     {
       kind: 'picture', color: 'blue', image: '/brand/banner.webp', mobileImage: null, showBrands: true, products: [], hidden: false, link: '/shop',
