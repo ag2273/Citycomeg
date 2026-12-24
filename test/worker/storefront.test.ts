@@ -4,7 +4,7 @@ import { asAdmin, models, ORIGIN, read, visit } from './support.ts';
 
 describe('Product page', () => {
   it('shows the Model, name, price, specifications and description', async () => {
-    const html = await read('/product/dgs-f1024');
+    const html = await read('/ar/product/dgs-f1024');
     expect(html).toContain('DGS-F1024');
     expect(html).toContain('سويتش جيجابت 24 منفذًا');
     expect(html).toContain('4,999');
@@ -13,14 +13,14 @@ describe('Product page', () => {
     expect(html).toContain('/media/b.webp');
   });
 
-  it('is available in English, with English labels', async () => {
-    const html = await read('/en/product/dgs-f1024');
+  it('is in English by default, with English labels', async () => {
+    const html = await read('/product/dgs-f1024');
     expect(html).toContain('<html lang="en" dir="ltr">');
     expect(html).toContain('<th scope="row">Ports</th>');
   });
 
   it('shows Price on Request instead of a price', async () => {
-    const html = await read('/product/fs6622');
+    const html = await read('/ar/product/fs6622');
     expect(html).toContain('السعر عند الطلب');
     expect(html).toContain('أضفه واسأل عن السعر');
   });
@@ -31,7 +31,7 @@ describe('Product page', () => {
 
   it('answers 404 with a helpful page for Hidden and unknown Products', async () => {
     for (const slug of ['secret-1', 'nothing-here']) {
-      const response = await visit(`/product/${slug}`);
+      const response = await visit(`/ar/product/${slug}`);
       expect(response.status).toBe(404);
       expect(await response.text()).toContain('لم نجد هذه الصفحة');
     }
@@ -81,27 +81,31 @@ describe('browsing', () => {
   });
 
   it('shows the home page with the Banner, Categories, discounts and Brands', async () => {
-    const html = await read('/');
-    for (const text of ['عنوان الموقع', 'أعلى الخصومات الآن', 'أحدث ما وصل إلى المتجر', 'سويتشات', 'عروض وخصومات حالية', 'TL-SG3452P', '/shop?brand=2']) expect(html).toContain(text);
+    const html = await read('/ar');
+    for (const text of ['عنوان الموقع', 'أعلى الخصومات الآن', 'أحدث ما وصل إلى المتجر', 'سويتشات', 'عروض وخصومات حالية', 'TL-SG3452P', '/ar/shop?brand=2']) expect(html).toContain(text);
   });
 
   it('switches language on the same page', async () => {
-    expect(await read('/product-category/switches?brand=1')).toContain('href="/en/product-category/switches?brand=1"');
-    expect(await read('/en/product-category/switches?brand=1')).toContain('href="/product-category/switches?brand=1"');
+    expect(await read('/product-category/switches?brand=1')).toContain('href="/ar/product-category/switches?brand=1"');
+    expect(await read('/ar/product-category/switches?brand=1')).toContain('href="/product-category/switches?brand=1"');
   });
 });
 
 describe('addresses', () => {
   it.each([
     ['/product/dgs-f1024/', '/product/dgs-f1024'],
-    ['/en/shop/?q=a', '/en/shop?q=a'],
+    ['/ar/shop/?q=a', '/ar/shop?q=a'],
     ['/product-category/wireless/routers', '/product-category/routers'],
     ['/product/dgs%e2%80%91f1024/', '/product/dgs%e2%80%91f1024'],
     ['/product/dgs%E2%80%91f1024', '/product/dgs-f1024'],
     ['/product-category/routers/old-empty-part', '/product-category/routers'],
     ['/product-category/switches/page/2/', '/product-category/switches/page/2'],
     ['/product-category/switches/page/2', '/product-category/switches?page=2'],
-    ['/en/shop/page/3', '/en/shop?page=3'],
+    ['/ar/shop/page/3', '/ar/shop?page=3'],
+    ['/en', '/'],
+    ['/en/shop?q=a&page=2', '/shop?q=a&page=2'],
+    ['/en/product/dgs-f1024', '/product/dgs-f1024'],
+    ['/en//evil.example', '/evil.example'],
     ['/?s=dgs+f1024&post_type=product', '/shop?q=dgs%20f1024'],
     ['/checkout', '/cart'],
     ['/refund_returns', '/contact-us'],
@@ -115,7 +119,7 @@ describe('addresses', () => {
   it('lists visible pages in both languages in the sitemap', async () => {
     const xml = await read('/sitemap.xml');
     expect(xml).toContain(`<loc>${ORIGIN}/product/dgs-f1024</loc>`);
-    expect(xml).toContain(`<loc>${ORIGIN}/en/product-category/switches</loc>`);
+    expect(xml).toContain(`<loc>${ORIGIN}/ar/product-category/switches</loc>`);
     expect(xml).not.toContain('secret-1');
     expect(await read('/robots.txt')).toContain(`Sitemap: ${ORIGIN}/sitemap.xml`);
   });
@@ -128,10 +132,10 @@ describe('addresses', () => {
 
   it('has a privacy policy in both languages, linked from every page', async () => {
     await env.DB.prepare("INSERT INTO pages (slug, title_ar, title_en, body_ar, body_en) VALUES ('privacy-policy', 'سياسة الخصوصية', 'Privacy policy', '<p>بياناتك</p>', '<p>Your data</p>')").run();
-    expect(await read('/cart')).toContain('href="/privacy-policy"');
-    expect(await read('/privacy-policy')).toContain('<p>بياناتك</p>');
-    expect(await read('/en/privacy-policy')).toContain('<p>Your data</p>');
-    expect(await read('/sitemap.xml')).toContain(`${ORIGIN}/en/privacy-policy<`);
+    expect(await read('/ar/cart')).toContain('href="/ar/privacy-policy"');
+    expect(await read('/ar/privacy-policy')).toContain('<p>بياناتك</p>');
+    expect(await read('/privacy-policy')).toContain('<p>Your data</p>');
+    expect(await read('/sitemap.xml')).toContain(`${ORIGIN}/ar/privacy-policy<`);
   });
 
   it('lets Cloudflare keep finished pages, and nothing private', async () => {
@@ -139,14 +143,14 @@ describe('addresses', () => {
       const { headers } = await visit(path);
       return headers.get('Cloudflare-CDN-Cache-Control') ?? headers.get('Cache-Control');
     };
-    for (const path of ['/', '/en/shop?q=dgs', '/product/dgs-f1024', '/about-us', '/nope', '/sitemap.xml']) expect(await kept(path), path).toContain('max-age=3600');
+    for (const path of ['/', '/ar/shop?q=dgs', '/product/dgs-f1024', '/about-us', '/nope', '/sitemap.xml']) expect(await kept(path), path).toContain('max-age=3600');
     for (const path of ['/admin', '/admin/login', '/admin/api/catalogue', '/admin/nope', '/api/nope', '/shop/', '/checkout']) expect(await kept(path), path).toBe('no-store');
   });
 
   it('gives each page one canonical address and its other language', async () => {
-    const html = await read('/en/product/er7206?utm_source=x');
-    expect(html).toContain(`<link rel="canonical" href="${ORIGIN}/en/product/er7206"`);
-    expect(html).toContain(`hreflang="ar" href="${ORIGIN}/product/er7206"`);
+    const html = await read('/ar/product/er7206?utm_source=x');
+    expect(html).toContain(`<link rel="canonical" href="${ORIGIN}/ar/product/er7206"`);
+    for (const language of ['en', 'x-default']) expect(html).toContain(`hreflang="${language}" href="${ORIGIN}/product/er7206"`);
   });
 });
 

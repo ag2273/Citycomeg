@@ -21,7 +21,7 @@ async function pageContext(c: StoreContext): Promise<PageContext> {
     lang,
     catalogue: await loadCatalogue(c.env.DB),
     origin: url.origin,
-    path: ((lang === 'en' ? url.pathname.slice(3) : url.pathname) || '/') + url.search,
+    path: ((lang === 'ar' ? url.pathname.slice(3) : url.pathname) || '/') + url.search,
   };
 }
 
@@ -30,7 +30,13 @@ const page = (c: StoreContext, content: ComponentChild, status: 200 | 404 = 200)
 
 export const notFound = async (c: StoreContext) => page(c, <NotFoundPage {...await pageContext(c)} />, 404);
 
-for (const prefix of ['', '/en']) {
+// English pages used to live under /en. Leading slashes collapse, or "/en//evil.example" would redirect to another site.
+storefront.get('/en/*', (c) => {
+  const { pathname, search } = new URL(c.req.url);
+  return c.redirect(`/${pathname.slice(3).replace(/^\/+/, '')}${search}`, 301);
+});
+
+for (const prefix of ['', '/ar']) {
   // Listing pages of the old shop: /shop/page/2
   storefront.get(`${prefix}/:list{.+}/page/:number{[0-9]+}`, (c) => c.redirect(`${prefix}/${c.req.param('list')}?page=${c.req.param('number')}`, 301));
   storefront.get(prefix || '/', async (c) => {
@@ -87,6 +93,6 @@ storefront.get('/sitemap.xml', async (c) => {
     ...visibleCategories(catalogue).map(({ slug }) => `/product-category/${slug}`),
     ...catalogue.visible.map(({ slug }) => `/product/${slug}`),
   ];
-  const urls = paths.flatMap((path) => [href('ar', path), href('en', path)]).map((path) => `<url><loc>${origin}${encodeURI(path)}</loc></url>`);
+  const urls = paths.flatMap((path) => [href('en', path), href('ar', path)]).map((path) => `<url><loc>${origin}${encodeURI(path)}</loc></url>`);
   return c.body(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>`, 200, { 'Content-Type': 'application/xml', ...CACHED_PAGE });
 });

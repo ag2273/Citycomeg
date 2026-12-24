@@ -152,7 +152,7 @@ export const PAGES = [
 <h3>مدة الاحتفاظ بالبيانات</h3>
 <p>نحتفظ بنسخة الطلب ما دمنا نحتاج إليها لتنفيذه وخدمة ما بعد البيع والضمان، أو للمدة التي يلزمنا بها القانون.</p>
 <h3>حقوقك</h3>
-<p>يمكنك أن تطلب الاطلاع على بياناتك أو تصحيحها أو حذفها. <a href="/contact-us">تواصل معنا</a> واذكر رقم الهاتف الذي طلبت به.</p>
+<p>يمكنك أن تطلب الاطلاع على بياناتك أو تصحيحها أو حذفها. <a href="/ar/contact-us">تواصل معنا</a> واذكر رقم الهاتف الذي طلبت به.</p>
 <h3>تعديل هذه السياسة</h3>
 <p>إذا غيّرنا طريقة تعاملنا مع بياناتك، فسنحدّث هذه الصفحة وتاريخها.</p>`,
     bodyEn: `<p>This page explains what information we collect when you use the City Com website, why we need it, and who sees it. Last updated: 24 December 2026.</p>
@@ -173,7 +173,7 @@ export const PAGES = [
 <h3>How long we keep information</h3>
 <p>We keep the copy of your order for as long as we need it to fulfil the order and provide after-sales and warranty service, or for as long as the law requires.</p>
 <h3>Your rights</h3>
-<p>You can ask to see, correct or delete your information. <a href="/en/contact-us">Contact us</a> and give the phone number you ordered with.</p>
+<p>You can ask to see, correct or delete your information. <a href="/contact-us">Contact us</a> and give the phone number you ordered with.</p>
 <h3>Changes to this policy</h3>
 <p>If we change how we handle your information, we will update this page and its date.</p>`,
   },

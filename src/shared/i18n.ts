@@ -261,7 +261,7 @@ export type Texts = typeof ar;
 export const texts = (lang: Lang): Texts => (lang === 'en' ? en : ar);
 export const MANAGEMENT_NAMES = { unmanaged: 'Unmanaged', smart: 'Smart', managed: 'Managed' } as const;
 
-/** Address of a storefront page in a language: English pages live under /en. */
-export const href = (lang: Lang, path: string) => (lang === 'en' ? (path === '/' ? '/en' : `/en${path}`) : path);
+/** Address of a storefront page in a language: English is the default, and Arabic pages live under /ar. */
+export const href = (lang: Lang, path: string) => (lang === 'ar' ? (path === '/' ? '/ar' : `/ar${path}`) : path);
 
-export const langOf = (path: string): Lang => (/^\/en(?:\/|$)/.test(path) ? 'en' : 'ar');
+export const langOf = (path: string): Lang => (/^\/ar(?:\/|$)/.test(path) ? 'ar' : 'en');

@@ -196,7 +196,7 @@ describe('Categories and Brands', () => {
 
   it('hides a Category but keeps its Products reachable', async () => {
     await asAdmin('PUT', '/categories/30', { ...RACKS, hidden: true });
-    expect(await read('/')).not.toContain('خزائن');
+    expect(await read('/ar')).not.toContain('خزائن');
     expect((await visit('/product-category/racks')).status).toBe(404);
     expect((await visit('/product/fs6622')).status).toBe(200);
   });
@@ -225,9 +225,9 @@ describe('site content', () => {
     const { content } = await catalogue();
     const response = await asAdmin('PUT', '/content', { ...content, homeTitle: { ar: 'عنوان جديد', en: 'New title' }, whatsapp: '٠١٠ ١٢٣٤ ٥٦٧٨' });
     expect(response.status).toBe(204);
-    expect(await read('/')).toContain('عنوان جديد');
+    expect(await read('/ar')).toContain('عنوان جديد');
     expect(await read('/')).toContain('https://wa.me/201012345678');
-    expect(await read('/en')).toContain('New title');
+    expect(await read('/')).toContain('New title');
   });
 
   it('refuses a number that cannot receive WhatsApp, and unsafe links', async () => {
@@ -241,13 +241,13 @@ describe('site content', () => {
     const [picture, offers, newest] = content.banner.slides;
     const banner = { seconds: 10, slides: [{ ...newest!, products: [3, 1], title: { ar: 'اخترنا لك', en: 'Our picks' } }, { ...picture!, link: '/product-category/racks' }, { ...offers!, hidden: true }] };
     expect((await asAdmin('PUT', '/content', { ...content, banner })).status).toBe(204);
-    const html = await read('/');
+    const html = await read('/ar');
     const shown = html.slice(html.indexOf('data-banner="10"'), html.indexOf('data-controls'));
     expect(shown).toContain('<h1>اخترنا لك</h1>');
     expect(shown.indexOf('/product/er7206')).toBeLessThan(shown.indexOf('/product/dgs-f1024'));
     expect(shown).not.toContain('/product/tl-sg3452p');
     expect(shown).not.toContain(offers!.title.ar);
-    expect(await read('/en')).toContain('href="/en/product-category/racks"');
+    expect(await read('/')).toContain('href="/product-category/racks"');
   });
 
   it('refuses a Banner with an unsafe link or a picture from elsewhere', async () => {
@@ -259,8 +259,8 @@ describe('site content', () => {
   it('edits a text page in both languages', async () => {
     const page = { titleAr: 'عن الشركة', titleEn: 'The company', bodyAr: '<p>نص جديد</p><script>x</script>', bodyEn: '<p>New text</p>' };
     expect((await asAdmin('PUT', '/pages/about-us', page)).status).toBe(204);
-    expect(await read('/about-us')).toContain('<p>نص جديد</p></div>');
-    expect(await read('/en/about-us')).toContain('New text');
+    expect(await read('/ar/about-us')).toContain('<p>نص جديد</p></div>');
+    expect(await read('/about-us')).toContain('New text');
     expect(await (await asAdmin('GET', '/pages/about-us')).json<Product>()).toMatchObject({ titleAr: 'عن الشركة' });
   });
 });

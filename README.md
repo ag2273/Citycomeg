@@ -1,6 +1,6 @@
 # City Com
 
-The City Com shop: an Arabic and English storefront, a Cart that is sent as a WhatsApp message, and an admin for all content. It runs as one Cloudflare Worker on the free plan.
+The City Com shop: an English (default) and Arabic storefront, a Cart that is sent as a WhatsApp message, and an admin for all content. It runs as one Cloudflare Worker on the free plan.
 
 - Words we use: [GLOSSARY.md](GLOSSARY.md)
 - Why it is built this way: [docs/adr](docs/adr)

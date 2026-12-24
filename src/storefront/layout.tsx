@@ -50,6 +50,7 @@ export function Layout({ lang, catalogue, origin, path, title, description, imag
             <link rel="canonical" href={origin + href(lang, canonicalPath)} />
             <link rel="alternate" hreflang="ar" href={origin + href('ar', canonicalPath)} />
             <link rel="alternate" hreflang="en" href={origin + href('en', canonicalPath)} />
+            <link rel="alternate" hreflang="x-default" href={origin + href('en', canonicalPath)} />
           </>
         )}
         <meta property="og:title" content={title} />
@@ -57,7 +58,7 @@ export function Layout({ lang, catalogue, origin, path, title, description, imag
         <meta property="og:image" content={origin + (image ?? '/brand/share.jpg')} />
         <meta name="theme-color" content="#121B31" />
         <link rel="icon" href="/brand/icon.png" />
-        <link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" href="/fonts/plex-arabic-400.woff2" />
+        <link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" href={`/fonts/plex-${lang === 'ar' ? 'arabic' : 'latin'}-400.woff2`} />
         <link rel="stylesheet" href={assets.site} />
         <script type="module" src={assets.store} />
         {data !== undefined && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }} />}
