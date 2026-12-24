@@ -26,6 +26,10 @@ npm run typecheck
 npm test
 ```
 
+## Trial copy
+
+`npm run deploy:trial` updates the test site described in `wrangler.trial.jsonc`. It needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. `npm run db:trial` resets its Products.
+
 ## Where things are
 
 | Path | What |

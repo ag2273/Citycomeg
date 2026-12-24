@@ -10,9 +10,9 @@
     "import": "node scripts/import-content.ts",
     "db:local": "wrangler d1 migrations apply citycomeg --local && wrangler d1 execute citycomeg --local --file seed/catalogue.sql",
     "db:remote": "wrangler d1 migrations apply citycomeg --remote && wrangler d1 execute citycomeg --remote --file seed/catalogue.sql",
-    "deploy": "npm run build && wrangler deploy --env=\"\"",
-    "db:trial": "wrangler d1 migrations apply citycomeg-trial --env trial --remote && wrangler d1 execute citycomeg-trial --env trial --remote --file seed/catalogue.sql",
-    "deploy:trial": "npm run build && wrangler deploy --env trial"
+    "deploy": "npm run build && wrangler deploy",
+    "db:trial": "wrangler d1 migrations apply citycomeg-trial --config wrangler.trial.jsonc --remote && wrangler d1 execute citycomeg-trial --config wrangler.trial.jsonc --remote --file seed/catalogue.sql",
+    "deploy:trial": "npm run build && node scripts/upload-trial-files.mjs && wrangler deploy --config wrangler.trial.jsonc"
   },
   "dependencies": {
     "hono": "^5.0.5",
