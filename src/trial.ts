@@ -13,7 +13,7 @@ export default {
     const { pathname } = new URL(request.url);
     if (!STATIC.test(pathname)) return shop.fetch(request, env, ctx);
     const file = await env.IMAGES.get(`static${pathname}`, { onlyIf: request.headers });
-    if (!file) return new Response('Not found', { status: 404 });
+    if (!file) return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
     const headers = {
       'Content-Type': TYPES[pathname.split('.').pop()!] ?? 'application/octet-stream',
       'Cache-Control': /^\/(?:build|fonts)\//.test(pathname) ? 'public, max-age=31536000, immutable' : 'public, max-age=86400',

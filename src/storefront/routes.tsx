@@ -4,6 +4,7 @@ import { renderToString } from 'preact-render-to-string';
 import { readChoices, visibleCategories } from '../browse.ts';
 import { loadCatalogue, loadProduct } from '../catalogue.ts';
 import type { Env } from '../env.ts';
+import { CACHED_PAGE } from '../page-cache.ts';
 import { href, langOf } from '../shared/i18n.ts';
 import { plainSlug } from '../shared/slug.ts';
 import type { PageContext } from './layout.tsx';
@@ -24,10 +25,8 @@ async function pageContext(c: StoreContext): Promise<PageContext> {
   };
 }
 
-const page = (c: StoreContext, content: ComponentChild, status: 200 | 404 = 200) => {
-  c.header('Cache-Control', 'no-cache');
-  return c.html(`<!doctype html>${renderToString(content as Parameters<typeof renderToString>[0])}`, status);
-};
+const page = (c: StoreContext, content: ComponentChild, status: 200 | 404 = 200) =>
+  c.html(`<!doctype html>${renderToString(content as Parameters<typeof renderToString>[0])}`, status, CACHED_PAGE);
 
 export const notFound = async (c: StoreContext) => page(c, <NotFoundPage {...await pageContext(c)} />, 404);
 
@@ -89,5 +88,5 @@ storefront.get('/sitemap.xml', async (c) => {
     ...catalogue.visible.map(({ slug }) => `/product/${slug}`),
   ];
   const urls = paths.flatMap((path) => [href('ar', path), href('en', path)]).map((path) => `<url><loc>${origin}${encodeURI(path)}</loc></url>`);
-  return c.body(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>`, 200, { 'Content-Type': 'application/xml' });
+  return c.body(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>`, 200, { 'Content-Type': 'application/xml', ...CACHED_PAGE });
 });

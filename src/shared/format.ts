@@ -1,5 +1,13 @@
-/** 28500 -> "28,500" */
-export const money = (amount: number): string => amount.toLocaleString('en-US', { maximumFractionDigits: 2 });
+/**
+ * 28500 -> "28,500"
+ *
+ * Written by hand because the first use of `toLocaleString` in a new Worker costs more CPU time than a whole page,
+ * and the free plan allows about 10 ms.
+ */
+export function money(amount: number): string {
+  const [whole, fraction] = String(Math.round(amount * 100) / 100).split('.');
+  return whole!.replace(/\B(?=(?:\d{3})+$)/g, ',') + (fraction ? `.${fraction}` : '');
+}
 
 export const discountPercent = (price: number, listPrice: number): number => Math.round((1 - price / listPrice) * 100);
 

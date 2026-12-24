@@ -26,6 +26,12 @@ app.use(
   }),
 );
 
+/** Cloudflare keeps any answer that doesn't say how long it lasts, so everything except finished pages and files says "never". */
+app.use(async (c, next) => {
+  await next();
+  if (!c.res.headers.has('Cache-Control')) c.header('Cache-Control', 'no-store');
+});
+
 /** Trial copies on workers.dev stay out of search engines, so they never compete with the real shop. */
 app.use(async (c, next) => {
   await next();

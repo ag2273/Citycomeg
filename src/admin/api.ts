@@ -1,5 +1,6 @@
 import { Hono, type Context } from 'hono';
 import { loadCatalogue, loadProduct, writeCatalogue, type Catalogue } from '../catalogue.ts';
+import { forgetPages } from '../page-cache.ts';
 import type { Env } from '../env.ts';
 import { listOrders, loadOrder, moveOrder, quoteOrder } from '../orders.ts';
 import { cleanHtml } from '../shared/clean-html.ts';
@@ -322,5 +323,6 @@ adminApi.put('/pages/:slug', async (c) => {
     .bind(title('titleAr'), title('titleEn'), html('bodyAr'), html('bodyEn'), c.req.param('slug'))
     .run();
   if (!meta.changes) throw new HttpError(404, 'لم نجد هذه الصفحة');
+  await forgetPages();
   return c.body(null, 204);
 });

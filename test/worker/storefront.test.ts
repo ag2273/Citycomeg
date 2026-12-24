@@ -126,6 +126,15 @@ describe('addresses', () => {
     expect((await visit('/')).headers.get('X-Robots-Tag')).toBeNull();
   });
 
+  it('lets Cloudflare keep finished pages, and nothing private', async () => {
+    const kept = async (path: string) => {
+      const { headers } = await visit(path);
+      return headers.get('Cloudflare-CDN-Cache-Control') ?? headers.get('Cache-Control');
+    };
+    for (const path of ['/', '/en/shop?q=dgs', '/product/dgs-f1024', '/about-us', '/nope', '/sitemap.xml']) expect(await kept(path), path).toContain('max-age=3600');
+    for (const path of ['/admin', '/admin/login', '/admin/api/catalogue', '/admin/nope', '/api/nope', '/shop/', '/checkout']) expect(await kept(path), path).toBe('no-store');
+  });
+
   it('gives each page one canonical address and its other language', async () => {
     const html = await read('/en/product/er7206?utm_source=x');
     expect(html).toContain(`<link rel="canonical" href="${ORIGIN}/en/product/er7206"`);

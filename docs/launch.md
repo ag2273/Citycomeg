@@ -55,7 +55,9 @@ npx wrangler secret put GOOGLE_CLIENT_SECRET
 5. احذف سجل `www` القديم، وأضف إلى `wrangler.jsonc` ثم شغّل `npm run deploy`:
 
    ```jsonc
-   "routes": [{ "pattern": "www.citycomeg.com", "custom_domain": true }]
+   "routes": [{ "pattern": "www.citycomeg.com", "custom_domain": true }],
+   "workers_dev": false,
+   "preview_urls": false
    ```
 
 6. من **Rules › Redirect Rules** استخدم القالب الذي يحوّل `citycomeg.com` إلى `www.citycomeg.com`.

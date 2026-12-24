@@ -3,6 +3,7 @@
   "name": "citycomeg",
   "main": "src/index.tsx",
   "compatibility_date": "2026-12-01",
+  "cache": { "enabled": true },
   "assets": { "directory": "./public" },
   "d1_databases": [
     // Replace database_id with the one printed by `wrangler d1 create citycomeg`. See docs/launch.md.

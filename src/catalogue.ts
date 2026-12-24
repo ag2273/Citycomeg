@@ -1,4 +1,5 @@
 import type { Brand, Category, Management, Product, ProductSummary, Spec } from './shared/types.ts';
+import { forgetPages } from './page-cache.ts';
 import type { SiteContent } from './shared/site-content.ts';
 
 /**
@@ -49,9 +50,11 @@ export async function loadCatalogue(db: D1Database): Promise<Catalogue> {
   return loaded;
 }
 
-/** Runs writes in one transaction and tells every Worker to reload its copy. All catalogue writes go through here. */
+/** Runs writes in one transaction, tells every Worker to reload its copy, and drops finished pages. All catalogue writes go through here. */
 export async function writeCatalogue(db: D1Database, statements: D1PreparedStatement[]): Promise<D1Result[]> {
-  return db.batch([...statements, db.prepare('UPDATE catalogue_version SET version = version + 1')]);
+  const results = await db.batch([...statements, db.prepare('UPDATE catalogue_version SET version = version + 1')]);
+  await forgetPages();
+  return results;
 }
 
 export async function loadProduct(db: D1Database, summary: ProductSummary): Promise<Product> {
